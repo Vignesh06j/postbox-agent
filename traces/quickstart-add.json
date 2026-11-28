@@ -1,0 +1,92 @@
+{
+  "llm_calls": 2,
+  "messages": [
+    {
+      "content": "Add 3 and 4.",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": null
+    },
+    {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T08:59:58.8571378Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1614784700,
+        "load_duration": 11287000,
+        "prompt_eval_count": 458,
+        "prompt_eval_duration": 698964000,
+        "eval_count": 35,
+        "eval_duration": 886455000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22161-f3b2-71e5-a01e-d1412bf9249c-0",
+      "tool_calls": [
+        {
+          "name": "add",
+          "args": {
+            "a": 3,
+            "b": 4
+          },
+          "id": "a32c69f3-c7b9-47a6-97a2-0bc0d3f1808c",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 458,
+        "output_tokens": 35,
+        "total_tokens": 493
+      }
+    },
+    {
+      "content": "7",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": null,
+      "id": null,
+      "tool_call_id": "a32c69f3-c7b9-47a6-97a2-0bc0d3f1808c",
+      "artifact": null,
+      "status": "success"
+    },
+    {
+      "content": "The sum of 3 and 4 is 7.",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T08:59:59.3050636Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 443548400,
+        "load_duration": 8126700,
+        "prompt_eval_count": 507,
+        "prompt_eval_duration": 122751000,
+        "eval_count": 13,
+        "eval_duration": 305228000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22161-fa0c-7610-8888-3993a4e8eb09-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 507,
+        "output_tokens": 13,
+        "total_tokens": 520
+      }
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "llm_calls": 3,
+  "messages": [
+    {
+      "content": "Multiply 6 by 7, then divide the result by 2.",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": null
+    },
+    {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T09:00:48.3538683Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1425937200,
+        "load_duration": 8597100,
+        "prompt_eval_count": 466,
+        "prompt_eval_duration": 547319000,
+        "eval_count": 36,
+        "eval_duration": 863891000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22162-b5cc-73ec-b742-fa373dc3fe31-0",
+      "tool_calls": [
+        {
+          "name": "multiply",
+          "args": {
+            "a": 6,
+            "b": 7
+          },
+          "id": "277697a5-eeec-4580-ba2c-3629c9e29df7",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 466,
+        "output_tokens": 36,
+        "total_tokens": 502
+      }
+    },
+    {
+      "content": "42",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": null,
+      "id": null,
+      "tool_call_id": "277697a5-eeec-4580-ba2c-3629c9e29df7",
+      "artifact": null,
+      "status": "success"
+    },
+    {
+      "content": "Now I'll divide 42 by 2:",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T09:00:49.6685888Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1310704600,
+        "load_duration": 8082000,
+        "prompt_eval_count": 517,
+        "prompt_eval_duration": 107902000,
+        "eval_count": 49,
+        "eval_duration": 1188774000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22162-bb65-757f-a2ea-ae646eacdd2b-0",
+      "tool_calls": [
+        {
+          "name": "divide",
+          "args": {
+            "a": 42,
+            "b": 2
+          },
+          "id": "74c62d72-a969-472d-b3de-c6daf5632d46",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 517,
+        "output_tokens": 49,
+        "total_tokens": 566
+      }
+    },
+    {
+      "content": "21.0",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": null,
+      "id": null,
+      "tool_call_id": "74c62d72-a969-472d-b3de-c6daf5632d46",
+      "artifact": null,
+      "status": "success"
+    },
+    {
+      "content": "The result of multiplying 6 by 7 and then dividing by 2 is **21**.",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T09:00:50.301198Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 629420200,
+        "load_duration": 10190200,
+        "prompt_eval_count": 583,
+        "prompt_eval_duration": 118520000,
+        "eval_count": 21,
+        "eval_duration": 493915000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22162-c087-75b2-a5c9-5cb48b9158d8-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 583,
+        "output_tokens": 21,
+        "total_tokens": 604
+      }
+    }
+  ]
+}

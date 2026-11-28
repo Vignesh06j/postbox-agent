@@ -8,3 +8,16 @@
 .idea/
 .DS_Store
 Thumbs.db
+agentware-trap-pack
+
+# Python tooling
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Optional private local inbox/calendar data
+data/private/
+runtime/
