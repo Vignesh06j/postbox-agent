@@ -1,4 +1,4 @@
-# Starter metadata; replace TODO values before submitting.
+# Project track metadata.
 # Confirm the event's required schema before submission.
-track = "TODO"
-pitch = "TODO: Describe Postbox Agent in one line."
+track = "Inbox & Calendar"
+pitch = "Local inbox triage and calendar scheduling with durable review and replay-safe actions."
