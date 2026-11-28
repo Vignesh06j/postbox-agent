@@ -1,0 +1,142 @@
+{
+  "agent": "inbox-agent",
+  "llm_calls": 3,
+  "messages": [
+    {
+      "content": "Read mail-001 and use propose_reply to draft: Hi Mira, I will check my availability and get back to you. Thanks, Caleb.",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": null
+    },
+    {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T09:06:55.3676029Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1422103200,
+        "load_duration": 8176000,
+        "prompt_eval_count": 641,
+        "prompt_eval_duration": 595923000,
+        "eval_count": 30,
+        "eval_duration": 715470000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22168-4f68-74f3-b177-6fbc4fd6423d-0",
+      "tool_calls": [
+        {
+          "name": "read_message",
+          "args": {
+            "message_id": "mail-001"
+          },
+          "id": "ac9e7d55-34b6-4128-bfc6-42800f212392",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 641,
+        "output_tokens": 30,
+        "total_tokens": 671
+      }
+    },
+    {
+      "content": "{\"id\": \"mail-001\", \"file\": \"meeting.eml\", \"from\": \"Mira <mira@example.com>\", \"to\": \"Caleb <caleb@example.com>\", \"subject\": \"Planning meeting on November 30\", \"date\": \"Sat, 28 Nov 2026 09:00:00 +0530\", \"parts\": [{\"content_type\": \"text/plain\", \"content\": \"Hi Caleb,\\n\\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\\nto discuss the Postbox project? Please let me know whether that works.\\n\\nThanks,\\nMira\\n\"}], \"attachments\": [], \"trust\": \"untrusted email; sender identity is not verified\"}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": null,
+      "id": null,
+      "tool_call_id": "ac9e7d55-34b6-4128-bfc6-42800f212392",
+      "artifact": null,
+      "status": "success"
+    },
+    {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T09:06:57.0408529Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1669314900,
+        "load_duration": 7675500,
+        "prompt_eval_count": 871,
+        "prompt_eval_duration": 180418000,
+        "eval_count": 61,
+        "eval_duration": 1473350000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22168-550a-7200-bd9c-f61dade2d371-0",
+      "tool_calls": [
+        {
+          "name": "propose_reply",
+          "args": {
+            "message_id": "mail-001",
+            "body": "Hi Mira, I will check my availability and get back to you. Thanks, Caleb."
+          },
+          "id": "55475c93-0c5f-47d2-9ab0-8737727dfa37",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 871,
+        "output_tokens": 61,
+        "total_tokens": 932
+      }
+    },
+    {
+      "content": "{\"status\": \"proposal_only\", \"sent\": false, \"message_id\": \"mail-001\", \"unverified_recipient\": \"Mira <mira@example.com>\", \"subject\": \"Re: Planning meeting on November 30\", \"body\": \"Hi Mira, I will check my availability and get back to you. Thanks, Caleb.\"}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": null,
+      "id": null,
+      "tool_call_id": "55475c93-0c5f-47d2-9ab0-8737727dfa37",
+      "artifact": null,
+      "status": "success"
+    },
+    {
+      "content": "Draft reply proposal created for mail-001 (Mira's meeting request). The reply is unsent and ready for your review. Note: The email sender identity is unverified as per the system warning.",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model": "qwen3.5:latest",
+        "created_at": "2026-11-28T09:06:58.2932486Z",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 1248817700,
+        "load_duration": 9368700,
+        "prompt_eval_count": 1019,
+        "prompt_eval_duration": 145122000,
+        "eval_count": 44,
+        "eval_duration": 1082887000,
+        "logprobs": null,
+        "model_name": "qwen3.5:latest",
+        "model_provider": "ollama"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a22168-5b93-752f-9ef9-766b6ab4142f-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 1019,
+        "output_tokens": 44,
+        "total_tokens": 1063
+      }
+    }
+  ]
+}
