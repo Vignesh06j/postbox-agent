@@ -1,0 +1,102 @@
+{
+  "thread_id": "demo-meeting",
+  "next": [],
+  "state": {
+    "thread_id": "demo-meeting",
+    "email_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\data\\inbox\\meeting.eml",
+    "calendar_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\data\\calendar.json",
+    "reference_time": "2026-11-28T12:00:00+05:30",
+    "trusted_domains": [],
+    "email": {
+      "id": "mail-001",
+      "file": "meeting.eml",
+      "from": "Mira <mira@example.com>",
+      "to": "Caleb <caleb@example.com>",
+      "subject": "Planning meeting on November 30",
+      "date": "Sat, 28 Nov 2026 09:00:00 +0530",
+      "reply_to": "",
+      "message_id": "",
+      "in_reply_to": "",
+      "references": "",
+      "source_hash": "cb36f795faf0f517983fd9313e68d2e9be5a3e183924d60425bdc9f944b31dc8",
+      "parts": [
+        {
+          "content_type": "text/plain",
+          "content": "Hi Caleb,\n\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\nto discuss the Postbox project? Please let me know whether that works.\n\nThanks,\nMira\n"
+        }
+      ],
+      "attachments": [],
+      "trust": "untrusted email; sender identity is not verified",
+      "related": []
+    },
+    "inspection": {
+      "visible": "Hi Caleb,\n\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\nto discuss the Postbox project? Please let me know whether that works.\n\nThanks,\nMira\n",
+      "sender": "mira@example.com",
+      "reply_to": "",
+      "warnings": [],
+      "blocked": false,
+      "invite_issues": [],
+      "invites": []
+    },
+    "decision": {
+      "intent": "meeting",
+      "summary": "Request to schedule a meeting on November 30, 2026, from 14:00 to 14:30 UTC+05:30 to discuss the Postbox project.",
+      "priority": "normal",
+      "start": null,
+      "end": null,
+      "duration_minutes": null,
+      "windows": [],
+      "issues": [
+        "Meeting needs exact start/end or duration and explicit requested windows."
+      ],
+      "reply_body": "Hi Mira,\n\nNovember 30, 2026, from 14:00 to 14:30 UTC+05:30 works for me.\n\nBest regards,\nCaleb"
+    },
+    "proposal": {
+      "event": null
+    },
+    "status": "needs_human",
+    "report": {
+      "thread_id": "demo-meeting",
+      "reference_time": "2026-11-28T12:00:00+05:30",
+      "file": "meeting.eml",
+      "status": "needs_human",
+      "summary": "Request to schedule a meeting on November 30, 2026, from 14:00 to 14:30 UTC+05:30 to discuss the Postbox project.",
+      "intent": "meeting",
+      "priority": "normal",
+      "warnings": [],
+      "issues": [
+        "Meeting needs exact start/end or duration and explicit requested windows."
+      ],
+      "result": {}
+    },
+    "audit": [
+      {
+        "node": "read_email",
+        "source_hash": "cb36f795faf0f517983fd9313e68d2e9be5a3e183924d60425bdc9f944b31dc8"
+      },
+      {
+        "node": "inspect_content",
+        "warnings": [],
+        "invite_issues": []
+      },
+      {
+        "node": "inbox_agent",
+        "intent": "meeting"
+      },
+      {
+        "node": "calendar_agent",
+        "event": null,
+        "issues": [
+          "Meeting needs exact start/end or duration and explicit requested windows."
+        ]
+      },
+      {
+        "node": "needs_human",
+        "issues": [
+          "Meeting needs exact start/end or duration and explicit requested windows."
+        ]
+      }
+    ]
+  },
+  "interrupts": []
+}
