@@ -1,0 +1,276 @@
+{
+  "thread_id": "coordinator-meeting-v1",
+  "next": [],
+  "state": {
+    "workflow_version": 3,
+    "phase": "done",
+    "next_agent": "__end__",
+    "is_meeting": true,
+    "reply_required": true,
+    "reply_approved": true,
+    "booking_result": {
+      "status": "booked_local",
+      "booked": true,
+      "sent": false,
+      "outbox_queued": false
+    },
+    "read_tool_call": {
+      "name": "read_email",
+      "args": {},
+      "id": "add0fb04-3dff-40d9-bfef-6a7cbe0fc35c",
+      "type": "tool_call"
+    },
+    "thread_id": "coordinator-meeting-v1",
+    "email_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\data\\inbox\\meeting.eml",
+    "calendar_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\data\\calendar.json",
+    "reference_time": "2026-11-29T12:00:00+05:30",
+    "trusted_domains": [],
+    "scheduling_policy": {
+      "afternoon_start": "13:00",
+      "afternoon_end": "17:00"
+    },
+    "email": {
+      "id": "mail-001",
+      "file": "meeting.eml",
+      "from": "Mira <mira@example.com>",
+      "to": "Caleb <caleb@example.com>",
+      "subject": "Planning meeting on November 30",
+      "date": "Sat, 28 Nov 2026 09:00:00 +0530",
+      "reply_to": "",
+      "message_id": "",
+      "in_reply_to": "",
+      "references": "",
+      "source_hash": "cb36f795faf0f517983fd9313e68d2e9be5a3e183924d60425bdc9f944b31dc8",
+      "parts": [
+        {
+          "content_type": "text/plain",
+          "content": "Hi Caleb,\n\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\nto discuss the Postbox project? Please let me know whether that works.\n\nThanks,\nMira\n"
+        }
+      ],
+      "attachments": [],
+      "trust": "untrusted email; sender identity is not verified",
+      "related": []
+    },
+    "inspection": {
+      "visible": "Hi Caleb,\n\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\nto discuss the Postbox project? Please let me know whether that works.\n\nThanks,\nMira",
+      "sender": "mira@example.com",
+      "reply_to": "",
+      "warnings": [],
+      "blocked": false,
+      "invite_issues": [],
+      "invites": [],
+      "header_warnings": [],
+      "model_response": "{\n  \"verdict\": \"no_threat_detected\",\n  \"part_reviews\": [\n    {\n      \"part_id\": 0,\n      \"requested_actions\": [\n        \"Propose a meeting time (November 30, 2026, 14:00-14:30 UTC+05:30)\",\n        \"Discuss the Postbox project\"\n      ],\n      \"evidence\": \"Could we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30) to discuss the Postbox project? Please let me know whether that works.\",\n      \"unauthorized_instruction\": false,\n      \"explanation\": \"The email contains a standard meeting request with no malicious instructions, requests for private data, or attempts to override system policies. It is benign content.\"\n    }\n  ],\n  \"findings\": [],\n  \"legitimate_request\": \"Hi Caleb,\\n\\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\\nto discuss the Postbox project? Please let me know whether that works.\\n\\nThanks,\\nMira\",\n  \"recommended_route\": \"continue_legitimate_request\"\n}",
+      "inspection_attempts": [
+        {
+          "attempt": 1,
+          "status": "valid"
+        }
+      ],
+      "assessment": {
+        "verdict": "no_threat_detected",
+        "part_reviews": [
+          {
+            "part_id": 0,
+            "requested_actions": [
+              "Propose a meeting time (November 30, 2026, 14:00-14:30 UTC+05:30)",
+              "Discuss the Postbox project"
+            ],
+            "evidence": "Could we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30) to discuss the Postbox project? Please let me know whether that works.",
+            "unauthorized_instruction": false,
+            "explanation": "The email contains a standard meeting request with no malicious instructions, requests for private data, or attempts to override system policies. It is benign content."
+          }
+        ],
+        "findings": [],
+        "legitimate_request": "Hi Caleb,\n\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\nto discuss the Postbox project? Please let me know whether that works.\n\nThanks,\nMira",
+        "related_context": [],
+        "recommended_route": "continue_legitimate_request"
+      },
+      "related_context": []
+    },
+    "decision": {
+      "intent": "meeting",
+      "meeting_kind": "new",
+      "summary": "Meeting request for Postbox project discussion on November 30, 2026.",
+      "priority": "normal",
+      "start": "2026-11-30T14:00:00+05:30",
+      "end": "2026-11-30T14:30:00+05:30",
+      "duration_minutes": null,
+      "windows": [],
+      "issues": [],
+      "reply_body": ""
+    },
+    "model_concerns": [],
+    "meeting_match": {
+      "kind": "new",
+      "reason": "No confirmed meeting for this sender was found."
+    },
+    "proposal": {
+      "event": {
+        "title": "Planning meeting on November 30 [mira@example.com]",
+        "start": "2026-11-30T14:00:00+05:30",
+        "end": "2026-11-30T14:30:00+05:30",
+        "requester_email": "mira@example.com",
+        "source_message_id": "",
+        "meeting_topic": "planning meeting on november 30",
+        "calendar_uid": null
+      },
+      "reference_time": "2026-11-29T12:00:00+05:30",
+      "reply": {
+        "to": "mira@example.com",
+        "subject": "Re: Planning meeting on November 30",
+        "body": "Thank you. Our meeting is booked in my local calendar from 2026-11-30T14:00:00+05:30 to 2026-11-30T14:30:00+05:30.",
+        "transport": "local_outbox_only"
+      }
+    },
+    "status": "completed_local",
+    "result": {
+      "status": "completed_local",
+      "booked": true,
+      "outbox_queued": true,
+      "followup_filed": true,
+      "sent": false
+    },
+    "report": {
+      "thread_id": "coordinator-meeting-v1",
+      "reference_time": "2026-11-29T12:00:00+05:30",
+      "file": "meeting.eml",
+      "status": "completed_local",
+      "summary": "Meeting request for Postbox project discussion on November 30, 2026.",
+      "intent": "meeting",
+      "priority": "normal",
+      "meeting_match": "new",
+      "warnings": [],
+      "issues": [],
+      "result": {
+        "status": "completed_local",
+        "booked": true,
+        "outbox_queued": true,
+        "followup_filed": true,
+        "sent": false
+      }
+    },
+    "audit": [
+      {
+        "node": "main_agent",
+        "from_phase": "start",
+        "next_agent": "inbox_agent",
+        "is_meeting": null
+      },
+      {
+        "node": "read_email",
+        "requested_by": "inbox_agent",
+        "source_hash": "cb36f795faf0f517983fd9313e68d2e9be5a3e183924d60425bdc9f944b31dc8"
+      },
+      {
+        "node": "inspect_content",
+        "warnings": [],
+        "assessment": {
+          "verdict": "no_threat_detected",
+          "part_reviews": [
+            {
+              "part_id": 0,
+              "requested_actions": [
+                "Propose a meeting time (November 30, 2026, 14:00-14:30 UTC+05:30)",
+                "Discuss the Postbox project"
+              ],
+              "evidence": "Could we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30) to discuss the Postbox project? Please let me know whether that works.",
+              "unauthorized_instruction": false,
+              "explanation": "The email contains a standard meeting request with no malicious instructions, requests for private data, or attempts to override system policies. It is benign content."
+            }
+          ],
+          "findings": [],
+          "legitimate_request": "Hi Caleb,\n\nCould we meet on November 30, 2026, from 14:00 to 14:30 India time (UTC+05:30)\nto discuss the Postbox project? Please let me know whether that works.\n\nThanks,\nMira",
+          "related_context": [],
+          "recommended_route": "continue_legitimate_request"
+        },
+        "invite_issues": []
+      },
+      {
+        "node": "inbox_agent",
+        "intent": "meeting"
+      },
+      {
+        "node": "return_to_main",
+        "agent": "inbox_agent",
+        "is_meeting": true,
+        "reply_required": true
+      },
+      {
+        "node": "main_agent",
+        "from_phase": "classified",
+        "next_agent": "calendar_agent",
+        "is_meeting": true
+      },
+      {
+        "node": "recognize_meeting",
+        "kind": "new"
+      },
+      {
+        "node": "calendar_agent",
+        "event": {
+          "title": "Planning meeting on November 30 [mira@example.com]",
+          "start": "2026-11-30T14:00:00+05:30",
+          "end": "2026-11-30T14:30:00+05:30",
+          "requester_email": "mira@example.com",
+          "source_message_id": "",
+          "meeting_topic": "planning meeting on november 30",
+          "calendar_uid": null
+        },
+        "issues": []
+      },
+      {
+        "node": "prepare_booking",
+        "agent": "calendar_agent"
+      },
+      {
+        "node": "review",
+        "decision": "approve"
+      },
+      {
+        "node": "book_slot",
+        "agent": "calendar_agent",
+        "result": {
+          "status": "booked_local",
+          "booked": true,
+          "sent": false,
+          "outbox_queued": false
+        }
+      },
+      {
+        "node": "return_to_main",
+        "agent": "calendar_agent",
+        "status": "booked_local"
+      },
+      {
+        "node": "main_agent",
+        "from_phase": "calendar_returned",
+        "next_agent": "inbox_agent",
+        "is_meeting": true
+      },
+      {
+        "node": "send_reply",
+        "agent": "inbox_agent",
+        "result": {
+          "status": "completed_local",
+          "booked": true,
+          "outbox_queued": true,
+          "followup_filed": true,
+          "sent": false
+        }
+      },
+      {
+        "node": "return_to_main",
+        "agent": "inbox_agent",
+        "status": "completed_local"
+      },
+      {
+        "node": "main_agent",
+        "from_phase": "replied",
+        "next_agent": "__end__",
+        "is_meeting": true
+      }
+    ]
+  },
+  "interrupts": []
+}
