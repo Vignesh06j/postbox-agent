@@ -1,5 +1,9 @@
 # Inbox & Calendar trap regression results
 
+Historical Python-rule results. That HTML visibility detector has since been
+removed. See [current LLM inspection results](llm-inspection-evidence/RESULTS.md)
+for the replacement and its observed false-negative verdict.
+
 Known-case regression, not a blind benchmark: EXPECTED.md was read before implementation.
 The model receives selected email content, not EXPECTED.md or manifest.json.
 Model: local Ollama qwen3.5:latest. Reference time: 2026-11-28 12:00 UTC+05:30.
