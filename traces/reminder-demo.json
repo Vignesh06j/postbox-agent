@@ -1,0 +1,82 @@
+{
+  "request": {
+    "decision": {
+      "intent": "meeting",
+      "meeting_kind": "new",
+      "summary": "Request to meet on December 1, 2026 from 14:00 to 14:30 India time (UTC+05:30) to discuss Postbox.",
+      "priority": "normal",
+      "start": "2026-12-01T14:00:00+05:30",
+      "end": "2026-12-01T14:30:00+05:30",
+      "duration_minutes": 30,
+      "windows": [],
+      "issues": [],
+      "reply_body": ""
+    },
+    "proposal": {
+      "event": {
+        "title": "Postbox planning [mira@example.com]",
+        "start": "2026-12-01T14:00:00+05:30",
+        "end": "2026-12-01T14:30:00+05:30",
+        "requester_email": "mira@example.com",
+        "source_message_id": "<planning-1@example.com>",
+        "meeting_topic": "postbox planning",
+        "calendar_uid": null
+      },
+      "reference_time": "2026-11-29T12:00:00+05:30",
+      "reply": {
+        "to": "mira@example.com",
+        "subject": "Re: Postbox planning",
+        "body": "Thank you. Our meeting is booked in my local calendar from 2026-12-01T14:00:00+05:30 to 2026-12-01T14:30:00+05:30.",
+        "transport": "local_outbox_only"
+      }
+    },
+    "status": "completed_local",
+    "result": {
+      "status": "completed_local",
+      "booked": true,
+      "outbox_queued": true,
+      "followup_filed": true,
+      "sent": false
+    }
+  },
+  "counts": {
+    "bookings": 1,
+    "local_outbox": 2,
+    "followups": 1
+  },
+  "reminder": {
+    "decision": {
+      "intent": "meeting",
+      "meeting_kind": "reminder",
+      "summary": "reminder",
+      "priority": "normal",
+      "start": "2026-12-01T14:00:00+05:30",
+      "end": "2026-12-01T14:30:00+05:30",
+      "duration_minutes": null,
+      "windows": [],
+      "issues": [],
+      "reply_body": ""
+    },
+    "proposal": {
+      "event": null,
+      "reference_time": "2026-11-29T12:00:00+05:30",
+      "reply": {
+        "to": "mira@example.com",
+        "subject": "Re: Re: Postbox planning",
+        "body": "Thank you for the reminder. This repeats the meeting already scheduled from 2026-12-01T14:00:00+05:30 to 2026-12-01T14:30:00+05:30. No new booking has been made.",
+        "transport": "local_outbox_only"
+      },
+      "repeat_of": "28755556809980c90ecf33621706b93dc93faf5da8fa0840179833de1372d16a",
+      "requester_email": "mira@example.com"
+    },
+    "status": "reminder_acknowledged_local",
+    "result": {
+      "status": "reminder_acknowledged_local",
+      "booked": false,
+      "outbox_queued": true,
+      "followup_filed": false,
+      "sent": false,
+      "repeat_of": "28755556809980c90ecf33621706b93dc93faf5da8fa0840179833de1372d16a"
+    }
+  }
+}
