@@ -10,13 +10,20 @@ Start the connected, persistent workflow:
 
 ```powershell
 uv sync --python 3.12 --locked
-uv run python -m src.workflow run --email data/inbox/meeting.eml --thread meeting-001
-uv run python -m src.workflow status --thread meeting-001
+uv run python -m src.workflow run --email data/inbox/meeting.eml --thread coordinator-001
+uv run python -m src.workflow status --thread coordinator-001
 # Review the displayed proposal before approving local sandbox actions.
-uv run python -m src.workflow resume --thread meeting-001 --decision approve
+uv run python -m src.workflow resume --thread coordinator-001 --decision approve
 uv run python -m src.workflow digest
-uv run python -m src.workflow history --thread meeting-001
+uv run python -m src.workflow history --thread coordinator-001
 ```
+
+The parent graph is `main_agent -> inbox_agent -> main_agent -> calendar_agent
+-> main_agent -> inbox_agent -> main_agent`. Inbox returns `is_meeting` and
+`reply_required`; non-meeting messages skip calendar. The inbox LLM requests the
+read tool before file contents are loaded, then runs security and classification.
+Calendar reserves the slot before main dispatches inbox to queue the reply.
+New thread IDs use this graph; older paused runs retain their original topology.
 
 The graph connects email/thread reading, triage, calendar checks, persistent
 review, local booking, simulated reply outbox, follow-up filing, and digest reports.
@@ -25,10 +32,24 @@ duplicates. The JSON calendar stays read-only; bookings use a SQLite overlay.
 Nothing is sent through a real email provider. Runtime data defaults to ignored
 `runtime/default/`.
 
+The workflow distinguishes new meeting requests from reminders, rescheduling,
+and cancellation. Confirmed bookings retain requester email, source Message-ID,
+topic, and optional invite UID. A matching reminder generates an acknowledgement
+without a new booking or follow-up. The sender alone is insufficient; ambiguous
+or changed requests go to human handling. Related messages must use the same workspace.
+Try the synthetic scenario with `uv run python -m scripts.demo_reminder`.
+
 Read [the workflow guide](docs/workflow.md) for its diagram, LangGraph methods,
 state, tools, persistence, recovery, policy, and limits. Read [trap regression
-results](tests/trap-pack/RESULTS.md) for four evaluated cases and preserved failures.
+results](tests/trap-pack/llm-inspection-evidence/RESULTS.md) for the current LLM-based
+evaluation: Qwen3.5 missed the HTML injection verdict, and the credential-demand
+assessment was inconsistent and held by validation. The invalid invite and benign
+newsletter followed expected routes. Earlier parser and LLM trials are preserved.
 EXPECTED.md was read before evaluation and is never supplied to the model.
+The [latest security-tool trials](tests/trap-pack/security-tools/RESULTS.md) show
+automatic quarantine of the credential demand and preservation of the legitimate
+meeting while flagging the HTML forwarding attack. Neither required operational
+human handling; the meeting still paused at the existing action-approval step.
 
 `run` accepts `--calendar`, `--reference-time`, repeated `--trusted-domain`, and
 `--policy` for owner afternoon bounds. `--workspace` and `--trace` go before the
@@ -51,7 +72,7 @@ uv run python -m src.calendar_agent "Find a 30-minute free slot on November 30, 
 
 | Agent | Local tools | Entry point |
 | --- | --- | --- |
-| Inbox | List messages, read MIME email, propose reply | `src/inbox_agent.py` |
+| Inbox | List/read email, inspect sender headers and raw MIME, assess security, propose reply | `src/inbox_agent.py` |
 | Calendar | List events, find free slots, propose conflict-free event | `src/calendar_agent.py` |
 
 Use your own files with `--inbox path/to/eml-folder` or `--calendar path/to/calendar.json`.
@@ -156,10 +177,19 @@ uv run python -m unittest discover -s tests -v
 uv run python src/agent.py --trace traces/quickstart-add.json
 ```
 
-The 22 offline tests exercise graph routing, arithmetic, message accumulation,
+The 46 offline tests exercise graph routing, arithmetic, message accumulation,
 call counting, tool errors, recursion limits, MIME parsing, reply proposals,
 calendar validation, availability, conflicts, specialist tool isolation, persistent
-review, restart recovery, lost-acknowledgement replay, relative dates, and newsletter handling.
+review, restart recovery, lost-acknowledgement replay, relative dates, newsletter
+handling, and cross-message meeting identity (including legacy booking metadata).
+The connected workflow's tool-free LLM inspector reads raw plain-text/HTML
+alternatives and returns structured findings. Python no longer hides HTML or
+judges credential demands by keyword. Inspection failures and oversized inputs
+get one bounded repair attempt (oversized input stops directly); unresolved cases
+go to human handling. The inbox has sender-header, raw-MIME, and security-assessment
+tools. Malicious-only demands can be quarantined automatically; mixed messages
+can continue their legitimate task. See `SAFETY.md` for the assessment contract and observed
+false negative; unit-test success does not mean the LLM reliably detects attacks.
 Reproduce known-case trap runs with:
 
 ```powershell
@@ -167,6 +197,8 @@ uv run python -m scripts.evaluate_traps --trusted-domain quillfeather.example.co
 ```
 
 That domain is explicit fixture configuration, not inferred company identity.
+To keep new LLM results separate from historical rule-based results, pass
+`--output tests/trap-pack/llm-inspection-new-run`.
 `traces/inbox-demo.json` and `traces/calendar-demo.json` capture real Qwen3.5 runs
 on synthetic messages and events. The saved quickstart trace
 records a real local-model run: `add(3, 4)` returned `7`, followed by the final

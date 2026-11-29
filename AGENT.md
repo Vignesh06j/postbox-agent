@@ -3,9 +3,26 @@
 ## Purpose
 
 Provide separate local inbox and calendar assistants using Qwen3.5 through Ollama.
-The connected `src/workflow.py` graph coordinates them through a fixed process:
-read, inspect, classify, validate calendar, prepare, review, execute locally, report.
+The connected `src/workflow.py` graph has three top-level nodes: `main_agent`,
+`inbox_agent`, and `calendar_agent`. Main dispatches inbox intake; inbox requests
+the read tool, scans security, classifies, and returns `is_meeting`/`reply_required`.
+Main dispatches calendar for meetings, receives its booking result, then dispatches
+inbox to queue the approved reply. Each specialist is a compiled subgraph that
+returns to main. A non-meeting message never dispatches calendar.
+Inspection is now a separate tool-free LLM call over raw MIME alternatives, with
+source-part coverage, evidence, requested actions, a verdict, and a routing decision.
+Python HTML-visibility and credential-keyword verdict rules have been removed.
+The inbox exposes `check_sender_headers`, `read_mime_alternatives`, and
+`assess_message_security`; the connected graph invokes the same assessment tool.
+One automatic repair precedes escalation for invalid assessment output. A model
+can recommend quarantine of a malicious-only request, producing a digest record
+without an interrupt, reply, booking, or follow-up. Mixed content can continue
+its legitimate task. The separate action approval step remains in place.
 See `docs/workflow.md` for the full design and official documentation references.
+The `recognize_meeting` node matches sender-associated confirmed bookings before
+calendar conflict checks. Reminder acknowledgements reference the existing booking;
+they do not create another booking or follow-up. Different messages and different
+workflow threads share this domain memory through the workspace action database.
 The inbox assistant reads MIME emails, performs triage, and proposes reply drafts.
 The calendar assistant reads a calendar snapshot, finds availability, and validates
 event proposals. The original calculator quickstart remains available.

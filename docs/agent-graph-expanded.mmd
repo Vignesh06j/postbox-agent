@@ -1,0 +1,67 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	main_agent(main_agent)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> main_agent;
+	calendar_agent\3areturn_to_main --> main_agent;
+	inbox_agent\3a__end__ --> main_agent;
+	main_agent -.-> __end__;
+	main_agent -.-> calendar_agent\3arecognize_meeting;
+	main_agent -.-> inbox_agent\3a__start__;
+	subgraph inbox_agent
+	inbox_agent\3a__start__(<p>__start__</p>)
+	inbox_agent\3arequest_read_email(request_read_email)
+	inbox_agent\3ascan_security(scan_security)
+	inbox_agent\3aclassify_email(classify_email)
+	inbox_agent\3areturn_classification(return_classification)
+	inbox_agent\3aprepare_reply(prepare_reply)
+	inbox_agent\3areview_reply(review_reply)
+	inbox_agent\3asend_reply(send_reply)
+	inbox_agent\3areturn_reply(return_reply)
+	inbox_agent\3a__end__(<p>__end__</p>)
+	inbox_agent\3a__start__ -.-> inbox_agent\3aprepare_reply;
+	inbox_agent\3a__start__ -.-> inbox_agent\3arequest_read_email;
+	inbox_agent\3a__start__ -.-> inbox_agent\3asend_reply;
+	inbox_agent\3aclassify_email --> inbox_agent\3areturn_classification;
+	inbox_agent\3aprepare_reply --> inbox_agent\3areview_reply;
+	inbox_agent\3arequest_read_email --> inbox_agent\3ascan_security;
+	inbox_agent\3areview_reply -.-> inbox_agent\3areturn_reply;
+	inbox_agent\3areview_reply -.-> inbox_agent\3asend_reply;
+	inbox_agent\3ascan_security --> inbox_agent\3aclassify_email;
+	inbox_agent\3asend_reply --> inbox_agent\3areturn_reply;
+	inbox_agent\3areturn_classification --> inbox_agent\3a__end__;
+	inbox_agent\3areturn_reply --> inbox_agent\3a__end__;
+	end
+	subgraph calendar_agent
+	calendar_agent\3arecognize_meeting(recognize_meeting)
+	calendar_agent\3acheck_schedule(check_schedule)
+	calendar_agent\3aprepare_booking(prepare_booking)
+	calendar_agent\3areview_booking(review_booking)
+	calendar_agent\3abook_slot(book_slot)
+	calendar_agent\3aalready_scheduled(already_scheduled)
+	calendar_agent\3arecord_redelivery(record_redelivery)
+	calendar_agent\3aneeds_human(needs_human)
+	calendar_agent\3areturn_to_main(return_to_main)
+	calendar_agent\3aalready_scheduled --> calendar_agent\3areturn_to_main;
+	calendar_agent\3abook_slot --> calendar_agent\3areturn_to_main;
+	calendar_agent\3acheck_schedule -.-> calendar_agent\3aneeds_human;
+	calendar_agent\3acheck_schedule -.-> calendar_agent\3aprepare_booking;
+	calendar_agent\3aneeds_human --> calendar_agent\3areturn_to_main;
+	calendar_agent\3aprepare_booking --> calendar_agent\3areview_booking;
+	calendar_agent\3arecognize_meeting -.-> calendar_agent\3aalready_scheduled;
+	calendar_agent\3arecognize_meeting -.-> calendar_agent\3acheck_schedule;
+	calendar_agent\3arecognize_meeting -.-> calendar_agent\3aneeds_human;
+	calendar_agent\3arecognize_meeting -.-> calendar_agent\3arecord_redelivery;
+	calendar_agent\3arecord_redelivery --> calendar_agent\3areturn_to_main;
+	calendar_agent\3areview_booking -.-> calendar_agent\3abook_slot;
+	calendar_agent\3areview_booking -.-> calendar_agent\3areturn_to_main;
+	end
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+
