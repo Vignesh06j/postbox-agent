@@ -6,6 +6,19 @@ and `qwen3.5:latest`. The calculator tutorial remains available in `src/agent.py
 
 ## Inbox and calendar agents
 
+Start the Flask inbox and automatic email worker:
+
+```powershell
+uv sync --python 3.12 --locked
+uv run python -m src.web
+```
+
+Open http://127.0.0.1:5000. Compose a received message, import an `.eml` file, or
+deliver mail through SMTP at `127.0.0.1:1025` to `agent@postbox.test`. Arrival saves
+the email and automatically queues the loop starting at `main_agent`. The UI shows
+progress, security findings, existing approval requests, calendar bookings, and
+local replies. Replies remain local. See [web inbox setup](docs/web-inbox.md).
+
 Start the connected, persistent workflow:
 
 ```powershell

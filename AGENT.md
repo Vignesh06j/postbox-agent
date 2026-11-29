@@ -29,6 +29,10 @@ event proposals. The original calculator quickstart remains available.
 
 ## Architecture
 
+- Web entry point: `uv run python -m src.web`; Flask and a localhost SMTP receiver.
+  Arrival persists email and a SQLite job. One background worker invokes the main
+  graph and resumes durable checkpoints after review or recovery.
+
 - Entry point: `uv run python src/agent.py [prompt] [--trace path]`.
 - Model: `ChatOllama`, default `qwen3.5:latest`, temperature 0, thinking disabled.
 - Orchestration: LangGraph `StateGraph` with model/tool nodes and conditional routing.

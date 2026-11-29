@@ -1,0 +1,71 @@
+# Local Flask inbox
+
+Run `uv sync --python 3.12 --locked`, then `uv run python -m src.web`.
+The module loads the repository `.env` and uses the existing Ollama and LangSmith
+settings. Set `OLLAMA_MODEL=qwen3.5:latest` for the requested model.
+Visit http://127.0.0.1:5000. Use `--port 5050`, `--smtp-port 1026`, or `--no-smtp`
+to customize startup. Calling the Flask factory alone does not start a worker or
+SMTP listener; use the module command to start all components once.
+
+## Email arrival
+
+The header shows whether the agent is on. **Stop agent** pauses new processing
+and stops active graph execution at its next chain boundary; an in-flight model
+call or action may finish. Mail continues queuing. The pause survives restarts.
+**Resume agent** resumes queued work from saved checkpoints without undoing prior
+actions. These controls require the same browser session protection as approvals.
+
+SMTP, HTTP intake, and browser import persist raw email plus a SQLite job before
+acknowledging receipt. One background worker automatically starts the existing
+`main_agent -> inbox_agent -> main_agent` loop, dispatches calendar when needed,
+and returns to inbox for the local reply. Network handlers never wait for inference.
+
+Progress and security findings appear in the message view. Existing graph review
+interrupts show approve/reject buttons, which resume the same graph thread.
+Failed jobs have a retry button. Informational mail and automatic quarantine keep
+their existing automatic paths; the app adds no review step per arrival.
+Bookings, local replies, and follow-ups appear under Calendar & replies.
+
+Runtime defaults to ignored `runtime/web/`: `inbox.sqlite`, raw messages, generated
+token files, and `workflow/` containing checkpoints and action memory. All messages
+share action memory so reminders can refer to confirmed meetings. Up to five
+matching reference messages are copied into each message's scoped inbox.
+The JSON calendar stays read-only; bookings use the existing SQLite overlay.
+
+Exact raw redeliveries share a SHA-256 ID and do not create another job. Separately
+composed emails have distinct IDs; graph meeting recognition decides whether a
+later message is a reminder. A file lock permits one worker per workspace.
+Restarts recover claimed jobs; checkpoint and action receipts prevent replayed
+local bookings and replies.
+
+## Local delivery API
+
+SMTP listens at `127.0.0.1:1025` and accepts `agent@postbox.test` by default.
+Change the recipient with `POSTBOX_INBOX_ADDRESS`. There is no account login or
+external sending. A real provider needs an explicitly configured delivery bridge.
+
+`POST /api/messages` accepts `message/rfc822` raw bytes, multipart field `email`,
+or JSON with `sender`, `subject`, `body`, and optional `html`. Supply a bearer token
+from `runtime/web/ingest.token` or the configured `POSTBOX_INGEST_TOKEN`:
+
+```powershell
+$deliveryToken = Get-Content runtime/web/ingest.token
+Invoke-RestMethod http://127.0.0.1:5000/api/messages -Method Post `
+  -Headers @{Authorization="Bearer $deliveryToken"} -ContentType message/rfc822 `
+  -InFile data/inbox/meeting.eml
+```
+
+New delivery returns 202; identical raw redelivery returns 200.
+`GET /api/messages` and `/api/messages/ID` return status and details.
+`GET /api/overview` returns local bookings, outbox, and follow-ups.
+`GET /health` reports the worker. Review and retry require a browser session CSRF
+token; delivery tokens cannot approve. HTML is shown as source with a self-only
+content security policy. Raw messages are limited to 256 KB and the pending queue
+to 100 jobs. This is a loopback development app without multi-user authentication.
+
+## Validation
+
+`uv run python -m unittest discover -s tests -v` covers actual graph execution with
+a deterministic model: intake, review, booking/reply completion, retry, recovery,
+deduplication, worker locking, token boundaries, HTML isolation, upload paths,
+size limits, and SMTP recipient restrictions.

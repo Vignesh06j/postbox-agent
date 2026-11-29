@@ -1,5 +1,26 @@
 # Safety plan
 
+## Local web inbox
+
+The header Stop agent control persists `runtime/web/agent.paused`. While paused,
+the worker claims no new jobs. A callback guard halts an active graph at its next
+chain boundary and requeues its job for checkpoint resume. An already running
+model call or action can finish; the switch does not undo committed actions.
+Resume agent clears the persistent pause. Both controls require browser CSRF
+authorization; the delivery bearer token cannot operate them.
+
+The Flask app and SMTP receiver bind to loopback. SMTP accepts only the configured
+recipient and does not relay mail. Arrival invokes the existing main-agent graph
+without bypassing security inspection or action review. Email HTML is displayed
+as escaped source. Browser mutations require a session CSRF token; the separate
+HTTP delivery token cannot approve actions. Generated secrets and email sources
+remain under ignored `runtime/web/`. Existing LangSmith settings apply to these
+runs too. This local app has no multi-user authentication.
+
+Raw deliveries are size limited and identical bytes are deduplicated. Uploaded
+filenames cannot select storage paths. One worker processes durable jobs serially;
+restarts recover unfinished jobs and resume graph checkpoints.
+
 The agents expose arithmetic or read-only local inbox/calendar tools. They have
 no live account access, shell tools, sending tools, or calendar mutation tools.
 The connected workflow can write sandbox booking/outbox/follow-up records after
