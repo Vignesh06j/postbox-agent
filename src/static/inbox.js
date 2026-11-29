@@ -1,0 +1,49 @@
+const csrf = document.querySelector('meta[name="csrf-token"]').content;
+const $ = id => document.getElementById(id);
+let selected = null, currentSignature = '', view = 'inbox', agentEnabled = true;
+const labels = {queued:'Queued',processing:'Processing',awaiting_review:'Approval needed',completed_local:'Handled',filed_newsletter:'Filed',quarantined:'Quarantined',needs_human:'Needs clarification',failed:'Failed',already_processed:'Already handled',reminder_acknowledged_local:'Reminder acknowledged',conflict_at_commit:'Slot changed',rejected:'Rejected'};
+function el(tag, text, cls) { const e=document.createElement(tag); if(text!==undefined)e.textContent=text; if(cls)e.className=cls; return e; }
+function badge(status) { return el('span',labels[status]||status,'badge '+(status==='awaiting_review'?'review':['failed','needs_human','conflict_at_commit'].includes(status)?'error':'')); }
+async function api(url, options={}) { const r=await fetch(url,{...options,headers:{'X-CSRF-Token':csrf,...options.headers}}); const data=await r.json(); if(!r.ok)throw new Error(data.error||'Request failed'); return data; }
+function choose(id) { selected=id; currentSignature=''; refresh(); }
+async function refresh() {
+  try {
+    const health=await api('/health'); agentEnabled=health.agent_enabled; $('agent-toggle').disabled=false; $('agent-toggle').textContent=agentEnabled?'Stop agent':'Resume agent'; $('agent-toggle').classList.toggle('kill',agentEnabled); $('agent-state').textContent=agentEnabled?'Agent is on · New arrivals are processed automatically.':'Agent paused · New mail is saved and queued. An active model call may finish; processing stops at the next graph boundary.';
+    const {messages}=await api('/api/messages'); $('mail-count').textContent=messages.length;
+    $('messages').replaceChildren();
+    if(!messages.length)$('messages').append(el('p','Your next arrival starts here.','blank-list'));
+    for(const m of messages){const b=el('button',undefined,'message'+(m.id===selected?' selected':''));b.append(el('div',m.sender,'sender'),el('div',m.subject,'subject'));const meta=el('div',undefined,'meta');meta.append(badge(m.status),el('span',new Date(m.received_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));b.append(meta);b.onclick=()=>choose(m.id);$('messages').append(b);}
+    if(selected && view==='inbox'){const m=await api('/api/messages/'+selected);const sig=JSON.stringify(m);if(sig!==currentSignature){currentSignature=sig;renderMessage(m);}}
+    if(view==='overview')await renderOverview();
+    $('connection').textContent='Updated '+new Date().toLocaleTimeString()+'. Replies remain in the local outbox.';
+  }catch(e){$('connection').textContent=e.message;}
+}
+function renderMessage(m){
+  const root=$('detail');root.replaceChildren(el('h2',m.subject),el('div',m.sender+' · '+new Date(m.received_at).toLocaleString(),'from'));
+  root.append(badge(m.status));
+  const text=m.parts.filter(p=>p.type==='text/plain').map(p=>p.text).join('\n');
+  root.append(el('div',text||'This email has no plain-text alternative. Its source is available below.','body-text'));
+  const raw=el('details');raw.append(el('summary','View MIME source (HTML is never rendered)'),el('pre',m.parts.map(p=>p.type+'\n'+p.text).join('\n\n')));root.append(raw);
+  const panel=el('section',undefined,'run-panel');panel.append(el('h3','AGENT ACTIVITY'),el('p',m.progress||'Queued','step'));
+  const state=m.state||{};const decision=state.decision||{};if(decision.summary)panel.append(el('p',decision.summary,'body-text'));
+  const inspection=state.inspection||{};for(const f of inspection.assessment?.findings||[])panel.append(el('div',f.behavior.replaceAll('_',' ')+': '+f.explanation,'finding'));
+  for(const warning of inspection.header_warnings||[])panel.append(el('p',warning,'step'));
+  for(const issue of decision.issues||[])panel.append(el('p',issue,'finding'));
+  if(m.error)panel.append(el('p',m.error,'error'));
+  const proposal=state.proposal||{};
+  if(proposal.event){panel.append(el('h3',state.booking_result?.booked?'LOCAL BOOKING':'PROPOSED MEETING'),el('div',proposal.event.title+'\n'+proposal.event.start+' → '+proposal.event.end,'proposal'));}
+  if(proposal.reply){panel.append(el('h3',state.result?.outbox_queued?'LOCAL OUTBOX REPLY':'PROPOSED REPLY'),el('div','To: '+proposal.reply.to+'\n\n'+proposal.reply.body,'proposal'));}
+  if(m.status==='awaiting_review'){const buttons=el('div',undefined,'actions');for(const action of ['approve','reject']){const b=el('button',action==='approve'?'Approve local actions':'Reject',action==='approve'?'primary':'quiet');b.onclick=()=>takeAction(m.id,'decision',{decision:action},b);buttons.append(b);}panel.append(buttons,el('p','Approval applies to this displayed local plan. No email is sent to an external provider.','hint'));}
+  if(m.status==='failed'){const b=el('button','Retry from checkpoint','quiet');b.onclick=()=>takeAction(m.id,'retry',{},b);panel.append(b);}
+  const audit=el('details');audit.append(el('summary','View handoffs and saved state'),el('pre',JSON.stringify({audit:state.audit||[],result:state.result||{}},null,2)));panel.append(audit);root.append(panel);
+}
+async function takeAction(id,path,body,button){button.disabled=true;try{await api('/api/messages/'+id+'/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});currentSignature='';await refresh();}catch(e){$('connection').textContent=e.message;button.disabled=false;}}
+async function renderOverview(){const d=await api('/api/overview');for(const [id,items,format] of [['bookings',d.bookings,e=>e.title+'\n'+e.start+' → '+e.end],['outbox',d.local_outbox,e=>'To: '+e.to+'\n'+e.subject+'\n'+e.body],['followups',d.followups,e=>e.subject+'\nDue: '+e.due]]){const box=$(id);box.replaceChildren();if(!items.length)box.append(el('p','Nothing here yet.','hint'));for(const item of items)box.append(el('div',format(item),'overview-item'));}}
+$('new-mail').onclick=()=>{$('form-error').textContent='';$('receive-dialog').showModal();};$('close-dialog').onclick=()=>$('receive-dialog').close();
+$('receive-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));const r=await api('/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});$('receive-dialog').close();e.target.reset();choose(r.id);}catch(err){$('form-error').textContent=err.message;}finally{button.disabled=false;}};
+$('email-file').onchange=async e=>{if(!e.target.files.length)return;const body=new FormData();body.append('email',e.target.files[0]);try{const r=await api('/api/messages',{method:'POST',body});$('receive-dialog').close();choose(r.id);}catch(err){$('form-error').textContent=err.message;}e.target.value='';};
+function changeView(name){view=name;$('inbox-view').hidden=name!=='inbox';$('overview-view').hidden=name!=='overview';$('inbox-tab').classList.toggle('active',name==='inbox');$('overview-tab').classList.toggle('active',name==='overview');$('inbox-tab').setAttribute('aria-pressed',String(name==='inbox'));$('overview-tab').setAttribute('aria-pressed',String(name==='overview'));refresh();}
+$('inbox-tab').onclick=()=>changeView('inbox');$('overview-tab').onclick=()=>changeView('overview');
+refresh();setInterval(refresh,2000);
+
+$('agent-toggle').onclick=async()=>{const b=$('agent-toggle');b.disabled=true;try{await api('/api/agent/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!agentEnabled})});await refresh();}catch(e){$('connection').textContent=e.message;}finally{b.disabled=false;}};
