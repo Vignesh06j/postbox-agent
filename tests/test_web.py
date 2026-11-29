@@ -182,6 +182,24 @@ class WebTests(unittest.TestCase):
         self.assertTrue(self.worker.process_one())
         self.assertEqual(self.queue.message(key)['status'], 'awaiting_review')
 
+    def test_signout_ends_browser_access_without_pausing_agent(self):
+        self.assertEqual(self.client.post('/api/signout').status_code, 403)
+        self.assertEqual(self.client.post('/api/signout', headers=self.headers).status_code, 200)
+        self.assertEqual(self.client.get('/api/messages').status_code, 403)
+        self.assertEqual(self.client.get('/api/settings').status_code, 403)
+        self.assertEqual(self.client.post('/api/agent/control', json={'enabled':False}, headers=self.headers).status_code, 403)
+        self.assertFalse(self.worker.paused)
+        page = self.client.get('/')
+        self.assertIn(b"You're signed out", page.data)
+        self.assertNotIn(b'id="messages"', page.data)
+        with self.client.session_transaction() as session:
+            new_csrf = session['csrf']
+        self.assertNotEqual(new_csrf, self.csrf)
+        delivery = self.client.post('/api/messages', data=b'From: sender@example.com\r\nSubject: test\r\n\r\nHello', content_type='message/rfc822', headers={'Authorization':'Bearer test-ingest-token'})
+        self.assertEqual(delivery.status_code, 202)
+        self.assertEqual(self.client.post('/signin',data={'csrf':new_csrf}).status_code,302)
+        self.assertEqual(self.client.get('/api/messages').status_code,200)
+
     def test_kill_switch_interrupts_between_graph_nodes_and_resumes_checkpoint(self):
         key = self.receive().json['id']
         original = self.queue.progress
