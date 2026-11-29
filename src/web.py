@@ -5,6 +5,8 @@ import hmac
 import os
 import secrets
 import sqlite3
+import json
+from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 from email import policy
 from email.message import EmailMessage
@@ -20,6 +22,7 @@ from src.mail_queue import MailQueue
 from src.mail_worker import MailWorker
 from src.workflow import open_workflow
 from src.workflow_store import ActionStore
+from src.calendar_ui import preferences, project_event, zones
 
 
 def local_secret(path):
@@ -82,9 +85,36 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
             result.update(parts=parts, state=row["state"], interrupts=row["interrupts"])
         return result
 
+    @app.before_request
+    def signed_out_session():
+        if not session.get("signed_out") or request.endpoint in {"index", "signin", "signout", "static", "health"}:
+            return
+        if request.endpoint == "receive_message" and hmac.compare_digest(
+                request.headers.get("Authorization", ""), "Bearer " + app.config["INGEST_TOKEN"]):
+            return
+        abort(403, description="This browser session is signed out.")
+
     @app.get("/")
     def index():
+        if session.get("signed_out"):
+            return render_template("signed-out.html", csrf=csrf_token())
         return render_template("inbox.html", csrf=csrf_token(), address=app.config["INBOX_ADDRESS"])
+
+    @app.post("/api/signout")
+    def signout():
+        authorize()
+        session.clear()
+        session["signed_out"] = True
+        return jsonify(signed_out=True)
+
+    @app.post("/signin")
+    def signin():
+        supplied = request.form.get("csrf", "")
+        if not supplied or not hmac.compare_digest(supplied, session.get("csrf", "")):
+            abort(403)
+        session.clear()
+        from flask import redirect
+        return redirect("/")
 
     @app.get("/api/session")
     def browser_session():
@@ -149,6 +179,26 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
     def overview():
         store = ActionStore(queue.root / "workflow" / "actions.sqlite")
         return jsonify(store.digest())
+
+    @app.route("/api/settings", methods=["GET", "POST"])
+    def calendar_settings():
+        if request.method == "POST":
+            authorize()
+            data = request.get_json(silent=True)
+            if not isinstance(data, dict):
+                raise ValueError("Provide a settings object.")
+            return jsonify(preferences(queue, data))
+        return jsonify(settings=preferences(queue), timezones=zones())
+
+    @app.get("/api/calendar")
+    def calendar_events():
+        settings = preferences(queue)
+        zone = ZoneInfo(settings["timezone"])
+        snapshot = json.loads(Path(app.config["CALENDAR_PATH"]).read_text(encoding="utf-8"))
+        store = ActionStore(queue.root / "workflow" / "actions.sqlite")
+        events = [project_event(e, zone, "calendar") for e in snapshot.get("events", [])]
+        events += [project_event(e, zone, "agent") for e in store.digest()["bookings"]]
+        return jsonify(settings=settings, events=sorted(events, key=lambda e: e["start_utc"]))
 
     @app.get("/health")
     def health():

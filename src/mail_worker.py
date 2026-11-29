@@ -2,12 +2,15 @@
 
 import os
 import threading
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from langgraph.types import Command
 from langchain_core.callbacks import BaseCallbackHandler
 
 from src.workflow import config, open_workflow, start_input
+from src.calendar_ui import preferences
 
 
 class AgentPaused(RuntimeError):
@@ -103,8 +106,11 @@ class MailWorker:
                 inputs = None
                 should_run = True
                 if not saved.values:
+                    settings = preferences(self.queue)
                     inputs = start_input(row["email_path"], self.calendar, cfg["configurable"]["thread_id"],
-                                         trusted_domains=self.trusted_domains)
+                                         trusted_domains=self.trusted_domains,
+                                         reference_time=datetime.now(ZoneInfo(settings["timezone"])).isoformat(),
+                                         scheduling_policy={k: settings[k] for k in ("afternoon_start", "afternoon_end")})
                 elif pending_review:
                     if job["operation"] == "resume":
                         inputs = Command(resume={"decision": job["decision"]})

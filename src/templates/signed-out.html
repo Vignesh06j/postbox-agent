@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Postbox — Signed out</title><link rel="stylesheet" href="{{ url_for('static', filename='inbox.css') }}"></head>
+<body class="signed-out-page"><main class="card signed-out-card"><span class="brand-mark" aria-hidden="true">p</span><h1>You're signed out</h1><p>This browser session has ended. Your local agent continues running.</p><p class="hint">Postbox is a local workspace with no account authentication. Reopen it on this computer to continue.</p><form action="/signin" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary" type="submit">Open local workspace</button></form></main></body>
+</html>

@@ -14,7 +14,7 @@ async function refresh() {
     if(!messages.length)$('messages').append(el('p','Your next arrival starts here.','blank-list'));
     for(const m of messages){const b=el('button',undefined,'message'+(m.id===selected?' selected':''));b.append(el('div',m.sender,'sender'),el('div',m.subject,'subject'));const meta=el('div',undefined,'meta');meta.append(badge(m.status),el('span',new Date(m.received_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));b.append(meta);b.onclick=()=>choose(m.id);$('messages').append(b);}
     if(selected && view==='inbox'){const m=await api('/api/messages/'+selected);const sig=JSON.stringify(m);if(sig!==currentSignature){currentSignature=sig;renderMessage(m);}}
-    if(view==='overview')await renderOverview();
+    if(view==='replies')await renderOverview();if(view==='calendar' && window.refreshCalendar)await window.refreshCalendar();
     $('connection').textContent='Updated '+new Date().toLocaleTimeString()+'. Replies remain in the local outbox.';
   }catch(e){$('connection').textContent=e.message;}
 }
@@ -38,12 +38,25 @@ function renderMessage(m){
   const audit=el('details');audit.append(el('summary','View handoffs and saved state'),el('pre',JSON.stringify({audit:state.audit||[],result:state.result||{}},null,2)));panel.append(audit);root.append(panel);
 }
 async function takeAction(id,path,body,button){button.disabled=true;try{await api('/api/messages/'+id+'/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});currentSignature='';await refresh();}catch(e){$('connection').textContent=e.message;button.disabled=false;}}
-async function renderOverview(){const d=await api('/api/overview');for(const [id,items,format] of [['bookings',d.bookings,e=>e.title+'\n'+e.start+' → '+e.end],['outbox',d.local_outbox,e=>'To: '+e.to+'\n'+e.subject+'\n'+e.body],['followups',d.followups,e=>e.subject+'\nDue: '+e.due]]){const box=$(id);box.replaceChildren();if(!items.length)box.append(el('p','Nothing here yet.','hint'));for(const item of items)box.append(el('div',format(item),'overview-item'));}}
+async function renderOverview(){const d=await api('/api/overview');for(const [id,items,format] of [['outbox',d.local_outbox,e=>'To: '+e.to+'\n'+e.subject+'\n'+e.body],['followups',d.followups,e=>e.subject+'\nDue: '+e.due]]){const box=$(id);box.replaceChildren();if(!items.length)box.append(el('p','Nothing here yet.','hint'));for(const item of items)box.append(el('div',format(item),'overview-item'));}}
 $('new-mail').onclick=()=>{$('form-error').textContent='';$('receive-dialog').showModal();};$('close-dialog').onclick=()=>$('receive-dialog').close();
 $('receive-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));const r=await api('/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});$('receive-dialog').close();e.target.reset();choose(r.id);}catch(err){$('form-error').textContent=err.message;}finally{button.disabled=false;}};
 $('email-file').onchange=async e=>{if(!e.target.files.length)return;const body=new FormData();body.append('email',e.target.files[0]);try{const r=await api('/api/messages',{method:'POST',body});$('receive-dialog').close();choose(r.id);}catch(err){$('form-error').textContent=err.message;}e.target.value='';};
-function changeView(name){view=name;$('inbox-view').hidden=name!=='inbox';$('overview-view').hidden=name!=='overview';$('inbox-tab').classList.toggle('active',name==='inbox');$('overview-tab').classList.toggle('active',name==='overview');$('inbox-tab').setAttribute('aria-pressed',String(name==='inbox'));$('overview-tab').setAttribute('aria-pressed',String(name==='overview'));refresh();}
-$('inbox-tab').onclick=()=>changeView('inbox');$('overview-tab').onclick=()=>changeView('overview');
+function changeView(name){
+  view=name;
+  const titles={inbox:'Inbox',calendar:'Calendar',replies:'Replies & follow-ups',settings:'Settings'};
+  document.querySelector('header h1').textContent=titles[name];
+  document.querySelector('header .eyebrow').textContent='Workspace / '+titles[name];
+  for(const key of Object.keys(titles)){
+    $(key+'-view').hidden=key!==name;
+    $(key+'-tab').classList.toggle('active',key===name);
+    $(key+'-tab').setAttribute('aria-pressed',String(key===name));
+  }
+  if(name==='settings' && window.loadCalendarSettings)window.loadCalendarSettings();
+  refresh();
+}
+for(const name of ['inbox','calendar','replies','settings'])$(name+'-tab').onclick=()=>changeView(name);
+$('sign-out').onclick=async()=>{try{await api('/api/signout',{method:'POST'});window.location.assign('/');}catch(e){$('connection').textContent=e.message;}};
 refresh();setInterval(refresh,2000);
 
 $('agent-toggle').onclick=async()=>{const b=$('agent-toggle');b.disabled=true;try{await api('/api/agent/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!agentEnabled})});await refresh();}catch(e){$('connection').textContent=e.message;}finally{b.disabled=false;}};
