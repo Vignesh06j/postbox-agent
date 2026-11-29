@@ -1,0 +1,241 @@
+"""Local Flask inbox: email arrival queues a run starting at main_agent."""
+
+import argparse
+import hmac
+import os
+import secrets
+import sqlite3
+from datetime import datetime, timezone
+from email import policy
+from email.message import EmailMessage
+from email.parser import BytesParser
+from email.utils import format_datetime, make_msgid
+from pathlib import Path
+
+from dotenv import load_dotenv
+from flask import Flask, abort, jsonify, render_template, request, session
+from werkzeug.exceptions import HTTPException
+
+from src.mail_queue import MailQueue
+from src.mail_worker import MailWorker
+from src.workflow import open_workflow
+from src.workflow_store import ActionStore
+
+
+def local_secret(path):
+    path = Path(path)
+    try:
+        with path.open("x", encoding="utf-8") as handle:
+            handle.write(secrets.token_urlsafe(32))
+    except FileExistsError:
+        pass
+    return path.read_text(encoding="utf-8").strip()
+
+
+def create_app(settings=None, *, workflow_factory=open_workflow):
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    app = Flask(__name__, template_folder="templates", static_folder="static")
+    app.config.from_mapping(
+        MAIL_ROOT=os.getenv("POSTBOX_MAIL_ROOT", "runtime/web"),
+        CALENDAR_PATH=os.getenv("POSTBOX_CALENDAR", "data/calendar.json"),
+        INBOX_ADDRESS=os.getenv("POSTBOX_INBOX_ADDRESS", "agent@postbox.test"),
+        INGEST_TOKEN=os.getenv("POSTBOX_INGEST_TOKEN", ""),
+        TRUSTED_DOMAINS=[d.strip() for d in os.getenv("POSTBOX_TRUSTED_DOMAINS", "").split(",") if d.strip()],
+        MAX_CONTENT_LENGTH=300_000,
+        TRUSTED_HOSTS=["127.0.0.1", "localhost", "[::1]"],
+        SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict",
+    )
+    if settings:
+        app.config.update(settings)
+    queue = MailQueue(app.config["MAIL_ROOT"])
+    app.secret_key = app.config.get("SECRET_KEY") or local_secret(queue.root / "session.key")
+    app.config["INGEST_TOKEN"] = app.config["INGEST_TOKEN"] or local_secret(queue.root / "ingest.token")
+    worker = MailWorker(queue, app.config["CALENDAR_PATH"], workflow_factory=workflow_factory,
+                        trusted_domains=app.config["TRUSTED_DOMAINS"])
+    app.extensions.update(mail_queue=queue, mail_worker=worker)
+
+    def csrf_token():
+        if "csrf" not in session:
+            session["csrf"] = secrets.token_urlsafe(32)
+        return session["csrf"]
+
+    def authorize(*, ingestion=False):
+        bearer = request.headers.get("Authorization", "")
+        if ingestion and hmac.compare_digest(bearer, "Bearer " + app.config["INGEST_TOKEN"]):
+            return
+        supplied = request.headers.get("X-CSRF-Token", "")
+        if not supplied or not hmac.compare_digest(supplied, session.get("csrf", "")):
+            abort(403, description="Missing session token. Reload the inbox and retry.")
+
+    def public_message(row, *, detail=False):
+        result = {k: row[k] for k in ("id", "sender", "subject", "received_at", "status", "progress", "error")}
+        if detail:
+            parsed = BytesParser(policy=policy.default).parsebytes(Path(row["email_path"]).read_bytes())
+            parts = []
+            for part in parsed.walk():
+                if not part.is_multipart() and part.get_content_type() in {"text/plain", "text/html", "text/calendar"}:
+                    try:
+                        content = part.get_content()
+                    except (LookupError, UnicodeError):
+                        content = "[Unable to decode this part]"
+                    parts.append({"type": part.get_content_type(), "text": content})
+            result.update(parts=parts, state=row["state"], interrupts=row["interrupts"])
+        return result
+
+    @app.get("/")
+    def index():
+        return render_template("inbox.html", csrf=csrf_token(), address=app.config["INBOX_ADDRESS"])
+
+    @app.get("/api/session")
+    def browser_session():
+        return jsonify(csrf_token=csrf_token(), inbox_address=app.config["INBOX_ADDRESS"])
+
+    @app.get("/api/messages")
+    def messages():
+        return jsonify(messages=[public_message(row) for row in queue.list_messages()])
+
+    @app.get("/api/messages/<key>")
+    def message(key):
+        return jsonify(public_message(queue.message(key), detail=True))
+
+    @app.post("/api/messages")
+    def receive_message():
+        authorize(ingestion=True)
+        if request.is_json:
+            data = request.get_json()
+            if not isinstance(data, dict) or any(not isinstance(data.get(k), str) for k in ("sender", "subject", "body")):
+                raise ValueError("Provide sender, subject, and body strings.")
+            if "html" in data and not isinstance(data["html"], str):
+                raise ValueError("HTML alternative must be a string.")
+            mail = EmailMessage()
+            mail["From"], mail["To"], mail["Subject"] = data["sender"], app.config["INBOX_ADDRESS"], data["subject"]
+            mail["Date"] = format_datetime(datetime.now(timezone.utc))
+            mail["Message-ID"] = make_msgid(domain="postbox.test")
+            mail.set_content(data["body"])
+            if data.get("html"):
+                mail.add_alternative(data["html"], subtype="html")
+            raw = mail.as_bytes(policy=policy.SMTP)
+        elif "email" in request.files:
+            raw = request.files["email"].read(256_001)
+        elif request.mimetype in {"message/rfc822", "application/octet-stream"}:
+            raw = request.get_data()
+        else:
+            raise ValueError("Send JSON, a multipart email file, or message/rfc822 bytes.")
+        key, created = queue.receive(raw)
+        worker.wake.set()
+        return jsonify(id=key, created=created, message=public_message(queue.message(key))), 202 if created else 200
+
+    @app.post("/api/messages/<key>/decision")
+    def decision(key):
+        authorize()
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            raise ValueError("Decision must be a JSON object.")
+        choice = data.get("decision")
+        if choice not in ("approve", "reject"):
+            raise ValueError("Decision must be approve or reject.")
+        queue.enqueue(key, "resume", choice)
+        worker.wake.set()
+        return jsonify(status="queued"), 202
+
+    @app.post("/api/messages/<key>/retry")
+    def retry(key):
+        authorize()
+        queue.enqueue(key, "continue")
+        worker.wake.set()
+        return jsonify(status="queued"), 202
+
+    @app.get("/api/overview")
+    def overview():
+        store = ActionStore(queue.root / "workflow" / "actions.sqlite")
+        return jsonify(store.digest())
+
+    @app.get("/health")
+    def health():
+        return jsonify(status="ok", agent_enabled=not worker.paused,
+                       worker_running=bool(worker.thread and worker.thread.is_alive()))
+
+    @app.post("/api/agent/control")
+    def agent_control():
+        authorize()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or type(data.get("enabled")) is not bool:
+            raise ValueError("Provide enabled as a boolean.")
+        worker.set_paused(not data["enabled"])
+        return jsonify(agent_enabled=not worker.paused)
+
+    @app.errorhandler(KeyError)
+    def missing(exc):
+        return jsonify(error="Message not found."), 404
+
+    @app.errorhandler(ValueError)
+    def invalid(exc):
+        return jsonify(error=str(exc)), 400
+
+    @app.errorhandler(sqlite3.IntegrityError)
+    def duplicate_job(exc):
+        return jsonify(error="An operation is already queued for this message."), 409
+
+    @app.errorhandler(HTTPException)
+    def http_error(exc):
+        return jsonify(error=exc.description), exc.code
+
+    @app.after_request
+    def security_headers(response):
+        response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    return app
+
+
+class SMTPInbox:
+    def __init__(self, queue, worker, address):
+        self.queue, self.worker, self.address = queue, worker, address.casefold()
+
+    async def handle_RCPT(self, server, session, envelope, address, rcpt_options):
+        if address.casefold() != self.address:
+            return "550 This local inbox does not relay mail"
+        envelope.rcpt_tos.append(address)
+        return "250 OK"
+
+    async def handle_DATA(self, server, session, envelope):
+        try:
+            key, _ = self.queue.receive(envelope.original_content)
+            self.worker.wake.set()
+            return "250 Queued " + key
+        except ValueError as exc:
+            return "552 " + str(exc)
+        except sqlite3.Error:
+            return "451 Local inbox temporarily unavailable"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=5000)
+    parser.add_argument("--smtp-port", type=int, default=1025)
+    parser.add_argument("--no-smtp", action="store_true")
+    args = parser.parse_args()
+    app = create_app()
+    worker = app.extensions["mail_worker"]
+    smtp = None
+    worker.start()
+    try:
+        if not args.no_smtp:
+            from aiosmtpd.controller import Controller
+            smtp = Controller(SMTPInbox(app.extensions["mail_queue"], worker, app.config["INBOX_ADDRESS"]),
+                              hostname="127.0.0.1", port=args.smtp_port, data_size_limit=256_000,
+                              decode_data=False, ready_timeout=5)
+            smtp.start()
+            print(f"Local SMTP: 127.0.0.1:{args.smtp_port} -> {app.config['INBOX_ADDRESS']}", flush=True)
+        print(f"HTTP ingest token file: {app.extensions['mail_queue'].root / 'ingest.token'}", flush=True)
+        app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False, threaded=True)
+    finally:
+        if smtp:
+            smtp.stop()
+        worker.stop()
+
+
+if __name__ == "__main__":
+    main()
