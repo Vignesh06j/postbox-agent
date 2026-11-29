@@ -24,7 +24,8 @@ Progress and security findings appear in the message view. Existing graph review
 interrupts show approve/reject buttons, which resume the same graph thread.
 Failed jobs have a retry button. Informational mail and automatic quarantine keep
 their existing automatic paths; the app adds no review step per arrival.
-Bookings, local replies, and follow-ups appear under Calendar & replies.
+Bookings appear under Calendar. Local replies and follow-ups have their own
+Replies & follow-ups section. Settings has a dedicated sidebar entry.
 
 Runtime defaults to ignored `runtime/web/`: `inbox.sqlite`, raw messages, generated
 token files, and `workflow/` containing checkpoints and action memory. All messages
@@ -62,6 +63,31 @@ New delivery returns 202; identical raw redelivery returns 200.
 token; delivery tokens cannot approve. HTML is shown as source with a self-only
 content security policy. Raw messages are limited to 256 KB and the pending queue
 to 100 jobs. This is a loopback development app without multi-user authentication.
+
+## Calendar and timezone settings
+
+Calendar includes a month grid, Schedule view, and selected-day agenda, combining the
+calendar snapshot with confirmed agent bookings. Calendar settings persist the
+IANA timezone (default Asia/Kolkata), week start, 12/24-hour display, and the
+existing afternoon scheduling bounds. New graph runs use the saved reference
+timezone and afternoon policy; existing checkpoints retain their saved policy.
+The afternoon policy guides relative afternoon requests, not every explicit slot.
+
+`GET /api/calendar` provides UTC instants plus local timestamps and signed offset
+minutes for each event endpoint. Original offset-aware event records stay intact;
+changing display zones never shifts a booking. Offsets follow each event's date,
+including daylight saving transitions and fractional-hour zones. The agenda
+exposes UTC times and both offsets if a meeting spans a transition. No manual
+offset arithmetic is needed. Naive timestamps are rejected.
+
+`GET /api/settings` lists preferences and available IANA zones. CSRF-protected
+`POST /api/settings` validates updates. Settings live in the inbox SQLite database.
+Timezone data comes from Python zoneinfo and the existing tzdata dependency.
+
+The sidebar footer Sign out button clears the browser session and blocks that
+session's mail/settings APIs until Open local workspace is selected. It leaves
+the worker and delivery receiver on. This is a local session boundary, not account
+authentication: there is no account password or remote identity provider.
 
 ## Validation
 
