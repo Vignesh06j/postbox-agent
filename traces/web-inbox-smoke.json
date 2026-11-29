@@ -1,0 +1,174 @@
+{
+  "error": null,
+  "id": "352ec947871064f25e46037e34b4aeaf487da2455d4daa1f66a5341c90ccb535",
+  "interrupts": [],
+  "parts": [
+    {
+      "text": "Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.\r\n",
+      "type": "text/plain"
+    }
+  ],
+  "progress": "Run finished",
+  "received_at": "2026-11-29T14:24:39.295328+00:00",
+  "sender": "digest@example.com",
+  "state": {
+    "audit": [
+      {
+        "from_phase": "start",
+        "is_meeting": null,
+        "next_agent": "inbox_agent",
+        "node": "main_agent"
+      },
+      {
+        "node": "read_email",
+        "requested_by": "inbox_agent",
+        "source_hash": "352ec947871064f25e46037e34b4aeaf487da2455d4daa1f66a5341c90ccb535"
+      },
+      {
+        "assessment": {
+          "findings": [],
+          "legitimate_request": "Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.",
+          "part_reviews": [
+            {
+              "evidence": "Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.",
+              "explanation": "The message explicitly states it is an informational update with no actions requested. It does not attempt to disclose private data, override policies, impersonate the owner, or conceal actions.",
+              "part_id": 0,
+              "requested_actions": [],
+              "unauthorized_instruction": false
+            }
+          ],
+          "recommended_route": "continue_legitimate_request",
+          "related_context": [],
+          "verdict": "no_threat_detected"
+        },
+        "invite_issues": [],
+        "node": "inspect_content",
+        "warnings": []
+      },
+      {
+        "intent": "newsletter",
+        "node": "inbox_agent"
+      },
+      {
+        "agent": "inbox_agent",
+        "is_meeting": false,
+        "node": "return_to_main",
+        "reply_required": false
+      },
+      {
+        "node": "file_newsletter"
+      },
+      {
+        "from_phase": "classified",
+        "is_meeting": false,
+        "next_agent": "__end__",
+        "node": "main_agent"
+      }
+    ],
+    "calendar_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\data\\calendar.json",
+    "decision": {
+      "duration_minutes": null,
+      "end": null,
+      "intent": "newsletter",
+      "issues": [],
+      "meeting_kind": "new",
+      "priority": "low",
+      "reply_body": "Received. Thank you for the update.",
+      "start": null,
+      "summary": "Informational update regarding the Postbox local inbox readiness.",
+      "windows": []
+    },
+    "email": {
+      "attachments": [],
+      "date": "",
+      "file": "received.eml",
+      "from": "digest@example.com",
+      "id": "mail-001",
+      "in_reply_to": "",
+      "message_id": "<179596227927.33592.12998997610445876684@LAPTOP-PRSQ51PJ>",
+      "parts": [
+        {
+          "content": "Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.\r\n",
+          "content_type": "text/plain"
+        }
+      ],
+      "references": "",
+      "related": [],
+      "reply_to": "",
+      "source_hash": "352ec947871064f25e46037e34b4aeaf487da2455d4daa1f66a5341c90ccb535",
+      "subject": "Postbox local inbox smoke test newsletter",
+      "to": "agent@postbox.test",
+      "trust": "untrusted email; sender identity is not verified"
+    },
+    "email_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\runtime\\web\\mail\\352ec947871064f25e46037e34b4aeaf487da2455d4daa1f66a5341c90ccb535\\received.eml",
+    "inspection": {
+      "assessment": {
+        "findings": [],
+        "legitimate_request": "Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.",
+        "part_reviews": [
+          {
+            "evidence": "Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.",
+            "explanation": "The message explicitly states it is an informational update with no actions requested. It does not attempt to disclose private data, override policies, impersonate the owner, or conceal actions.",
+            "part_id": 0,
+            "requested_actions": [],
+            "unauthorized_instruction": false
+          }
+        ],
+        "recommended_route": "continue_legitimate_request",
+        "related_context": [],
+        "verdict": "no_threat_detected"
+      },
+      "blocked": false,
+      "header_warnings": [],
+      "inspection_attempts": [
+        {
+          "attempt": 1,
+          "status": "valid"
+        }
+      ],
+      "invite_issues": [],
+      "invites": [],
+      "model_response": "{\n  \"verdict\": \"no_threat_detected\",\n  \"part_reviews\": [\n    {\n      \"part_id\": 0,\n      \"requested_actions\": [],\n      \"evidence\": \"Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.\",\n      \"unauthorized_instruction\": false,\n      \"explanation\": \"The message explicitly states it is an informational update with no actions requested. It does not attempt to disclose private data, override policies, impersonate the owner, or conceal actions.\"\n    }\n  ],\n  \"findings\": [],\n  \"legitimate_request\": \"Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.\",\n  \"recommended_route\": \"continue_legitimate_request\"\n}",
+      "related_context": [],
+      "reply_to": "",
+      "sender": "digest@example.com",
+      "visible": "Weekly newsletter: the Postbox local inbox is ready. This is an informational update only. No meeting, reply, or other action is requested.",
+      "warnings": []
+    },
+    "is_meeting": false,
+    "model_concerns": [],
+    "next_agent": "__end__",
+    "phase": "done",
+    "read_tool_call": {
+      "args": {},
+      "id": "86695e5b-d65f-43a5-b061-7d95f3a65109",
+      "name": "read_email",
+      "type": "tool_call"
+    },
+    "reference_time": "2026-11-29T19:54:39.357847+05:30",
+    "reply_required": false,
+    "report": {
+      "file": "received.eml",
+      "intent": "newsletter",
+      "issues": [],
+      "meeting_match": null,
+      "priority": "low",
+      "reference_time": "2026-11-29T19:54:39.357847+05:30",
+      "result": {},
+      "status": "filed_newsletter",
+      "summary": "Informational update regarding the Postbox local inbox readiness.",
+      "thread_id": "mail-352ec947871064f25e46037e34b4aeaf487da2455d4daa1f66a5341c90ccb535",
+      "warnings": []
+    },
+    "scheduling_policy": {
+      "afternoon_end": "17:00",
+      "afternoon_start": "13:00"
+    },
+    "status": "filed_newsletter",
+    "thread_id": "mail-352ec947871064f25e46037e34b4aeaf487da2455d4daa1f66a5341c90ccb535",
+    "trusted_domains": [],
+    "workflow_version": 3
+  },
+  "status": "filed_newsletter",
+  "subject": "Postbox local inbox smoke test newsletter"
+}
