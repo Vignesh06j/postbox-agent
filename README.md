@@ -7,7 +7,6 @@
     <a href="https://github.com/calebjubal/postbox-agent/graphs/contributors"><img src="https://img.shields.io/github/contributors/calebjubal/postbox-agent" alt="GitHub contributors" /></a>
     <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11 or newer" /></a>
     <a href="docs/workflow.md"><img src="https://img.shields.io/badge/Workflow-LangGraph-225690" alt="LangGraph workflow" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license" /></a>
   </p>
   <p>Import email, check availability, and turn clean meeting requests into bookings, reply drafts, and follow-ups.</p>
 </div>
@@ -124,6 +123,3 @@ Thanks to everyone who has helped build Postbox. See the [contributors on GitHub
 
 [![Star history for Postbox](https://api.star-history.com/svg?repos=calebjubal/postbox-agent&type=date)](https://www.star-history.com/?repos=calebjubal%2Fpostbox-agent&type=date)
 
-## License
-
-[MIT](LICENSE)
