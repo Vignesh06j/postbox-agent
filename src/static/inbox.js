@@ -56,6 +56,21 @@ function renderMessage(m){
   if(proposal.reply){panel.append(el('h3',state.result?.outbox_queued?'LOCAL OUTBOX REPLY':'PROPOSED REPLY'),renderReply(proposal.reply, 'proposal'));}
   if(m.status==='awaiting_review'){const buttons=el('div',undefined,'actions');for(const action of ['approve','reject']){const b=el('button',action==='approve'?'Approve local actions':'Reject',action==='approve'?'primary':'quiet');b.onclick=()=>takeAction(m.id,'decision',{decision:action},b);buttons.append(b);}panel.append(buttons,el('p','Approval applies to this displayed local plan. No email is sent to an external provider.','hint'));}
   if(m.status==='failed'){const b=el('button','Retry from checkpoint','quiet');b.onclick=()=>takeAction(m.id,'retry',{},b);panel.append(b);}
+  if (m.traces?.length) {
+    const history = el('ul');
+    const labels = {run: 'Initial run', resume: 'Approval resume', continue: 'Retry'};
+    for (const trace of m.traces) {
+      const item = el('li');
+      const link = el('a', 'Open in LangSmith', 'quiet trace-link');
+      link.href = '/api/messages/' + encodeURIComponent(m.id) + '/traces/' + encodeURIComponent(trace.run_id);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const started = new Date(trace.started_at).toLocaleString();
+      item.append(link, el('span', ' ' + (labels[trace.operation] || 'Run') + ' · ' + started, 'hint'));
+      history.append(item);
+    }
+    panel.append(el('h3', 'Run traces'), history);
+  }
   const audit=el('details');audit.append(el('summary','View handoffs and saved state'),el('pre',JSON.stringify({audit:state.audit||[],result:state.result||{}},null,2)));panel.append(audit);root.append(panel);
 }
 async function takeAction(id,path,body,button){button.disabled=true;try{await api('/api/messages/'+id+'/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});currentSignature='';await refresh();}catch(e){$('connection').textContent=e.message;button.disabled=false;}}

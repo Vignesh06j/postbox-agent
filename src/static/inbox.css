@@ -306,6 +306,8 @@ img.brand-mark { display: block; flex-shrink: 0; }
   border-color: var(--primary);
 }
 
+.trace-link { display: inline-block; margin-block: 3px; }
+
 .reply-recipient {
   display: block;
   font-size: 1rem;

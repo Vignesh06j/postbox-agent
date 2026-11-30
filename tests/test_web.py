@@ -99,6 +99,28 @@ class WebTests(unittest.TestCase):
         self.assertEqual(len(overview["bookings"]), 1)
         self.assertEqual(len(overview["local_outbox"]), 1)
 
+    def test_trace_links_are_scoped_to_each_execution_attempt_and_email(self):
+        key = self.receive().json["id"]
+        path = f"/api/messages/{key}"
+        with patch("src.mail_worker.tracing_is_enabled", return_value=True):
+            self.worker.process_one()
+            self.client.post(path + "/decision", json={"decision": "approve"}, headers=self.headers)
+            self.worker.process_one()
+        traces = self.client.get(path).json["traces"]
+        self.assertEqual([entry["operation"] for entry in traces], ["resume", "run"])
+        self.assertNotEqual(traces[0]["run_id"], traces[1]["run_id"])
+        link = path + "/traces/" + traces[0]["run_id"]
+        other = self.receive().json["id"]
+        self.assertEqual(self.app.test_client().get(link).status_code, 403)
+        with patch("src.web.Client") as client:
+            client.return_value.get_run_url.return_value = "https://smith.langchain.com/test"
+            self.assertEqual(self.client.get(f"/api/messages/{other}/traces/{traces[0]['run_id']}").status_code, 404)
+            client.assert_not_called()
+            response = self.client.get(link)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.location, "https://smith.langchain.com/test")
+            self.assertEqual(str(client.return_value.read_run.call_args.args[0]), traces[0]["run_id"])
+
     def test_mutations_require_session_proof_and_ingest_token_cannot_approve(self):
         self.assertEqual(self.client.post("/api/messages", json={}).status_code, 403)
         key = self.receive().json["id"]

@@ -3,9 +3,11 @@
 import os
 import threading
 from pathlib import Path
+from uuid import uuid4
 
 from langgraph.types import Command
 from langchain_core.callbacks import BaseCallbackHandler
+from langsmith.utils import tracing_is_enabled
 
 from src.workflow import config, open_workflow, start_input
 from src.calendar_ui import preferences
@@ -120,6 +122,9 @@ class MailWorker:
                 elif not saved.next:
                     should_run = False
                 if should_run:
+                    if tracing_is_enabled() is True:
+                        cfg["run_id"] = uuid4()
+                        self.queue.record_trace(row["id"], cfg["run_id"], job["operation"])
                     for namespace, updates in graph.stream(inputs, cfg, stream_mode="updates", subgraphs=True, durability="sync"):
                         names = [name for name in updates if name != "__interrupt__"]
                         if names:

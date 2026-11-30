@@ -33,6 +33,9 @@ class MailQueue:
                     created_at TEXT NOT NULL);
                 CREATE UNIQUE INDEX IF NOT EXISTS one_active_job ON jobs(message_id)
                     WHERE status IN ('queued', 'running');
+                CREATE TABLE IF NOT EXISTS message_traces (
+                    run_id TEXT PRIMARY KEY, message_id TEXT NOT NULL,
+                    operation TEXT NOT NULL, started_at TEXT NOT NULL);
             """)
 
     @contextmanager
@@ -74,6 +77,17 @@ class MailQueue:
             return [dict(row) for row in db.execute(
                 "SELECT id,sender,subject,received_at,status,progress,error FROM messages "
                 "WHERE status <> 'removed' ORDER BY received_at DESC")]
+
+    def record_trace(self, key, run_id, operation):
+        with self.connect() as db:
+            db.execute("INSERT INTO message_traces VALUES (?, ?, ?, ?)",
+                       (str(run_id), key, operation, timestamp()))
+
+    def traces(self, key):
+        with self.connect() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT run_id, operation, started_at FROM message_traces "
+                "WHERE message_id=? ORDER BY started_at DESC", (key,))]
 
     def remove(self, key):
         """Remove from the inbox and cancel queued work in the same transaction."""

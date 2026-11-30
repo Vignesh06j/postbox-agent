@@ -14,9 +14,12 @@ from email.message import EmailMessage
 from email.parser import BytesParser
 from email.utils import format_datetime, make_msgid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, render_template, request, session, g, redirect
+from langsmith import Client
+from langsmith.utils import LangSmithError, LangSmithNotFoundError
 from werkzeug.exceptions import HTTPException
 
 from src.accounts import Accounts, CLOSINGS, COOKIE, SESSION_SECONDS
@@ -91,7 +94,8 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
                     except (LookupError, UnicodeError):
                         content = "[Unable to decode this part]"
                     parts.append({"type": part.get_content_type(), "text": content})
-            result.update(parts=parts, state=row["state"], interrupts=row["interrupts"])
+            result.update(parts=parts, state=row["state"], interrupts=row["interrupts"],
+                          traces=queue.traces(row["id"]))
         return result
 
     @app.before_request
@@ -183,6 +187,23 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
         authorize()
         queue.remove(key)
         return "", 204
+
+    @app.get("/api/messages/<key>/traces/<uuid:run_id>")
+    def open_trace(key, run_id):
+        if (queue.message(key)["status"] == "removed"
+                or not any(trace["run_id"] == str(run_id) for trace in queue.traces(key))):
+            abort(404, description="Trace not found for this email.")
+        try:
+            client = Client(timeout_ms=4000)
+            url = client.get_run_url(run=client.read_run(run_id))
+        except LangSmithNotFoundError:
+            abort(404, description="Trace is not available yet. Try again shortly.")
+        except (LangSmithError, ValueError):
+            abort(503, description="Could not open LangSmith. Check the server's trace configuration.")
+        destination = urlsplit(url)
+        if destination.scheme not in {"https", "http"} or not destination.netloc:
+            abort(502, description="LangSmith returned an invalid trace URL.")
+        return redirect(url)
 
     @app.post("/api/messages")
     def receive_message():
