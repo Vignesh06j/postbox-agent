@@ -1,0 +1,204 @@
+{
+  "thread_id": "demo-rehearsal-001",
+  "next": [],
+  "state": {
+    "workflow_version": 3,
+    "phase": "done",
+    "next_agent": "__end__",
+    "is_meeting": true,
+    "reply_required": true,
+    "read_tool_call": {
+      "name": "read_email",
+      "args": {},
+      "id": "e60a3b1f-b153-450b-8e53-16cf5158dab5",
+      "type": "tool_call"
+    },
+    "thread_id": "demo-rehearsal-001",
+    "email_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\data\\inbox\\trace-meeting.eml",
+    "calendar_path": "C:\\Users\\Caleb Chandrasekar\\Projects\\postbox-agent\\data\\calendar.json",
+    "reference_time": "2026-11-30T18:54:39.697214+05:30",
+    "trusted_domains": [],
+    "scheduling_policy": {
+      "afternoon_start": "13:00",
+      "afternoon_end": "17:00"
+    },
+    "email": {
+      "id": "mail-003",
+      "file": "trace-meeting.eml",
+      "from": "Priya Shah <priya@example.com>",
+      "to": "Caleb <caleb@example.com>",
+      "subject": "Postbox demo rehearsal on December 3",
+      "date": "Mon, 30 Nov 2026 10:00:00 +0530",
+      "reply_to": "",
+      "message_id": "<postbox-demo-rehearsal-20261203@example.com>",
+      "in_reply_to": "",
+      "references": "",
+      "source_hash": "ff317a9392e11ca6ddfcfae894ef8e0086ea448ecc0ee859c059ad5031bca6f9",
+      "parts": [
+        {
+          "content_type": "text/plain",
+          "content": "Hi Caleb,\n\nCould we meet on Thursday, December 3, 2026, from 11:00 to 11:30 India time\n(UTC+05:30) to rehearse the Postbox demo? Please confirm if that slot works.\n\nThanks,\nPriya\n"
+        }
+      ],
+      "attachments": [],
+      "trust": "untrusted email; sender identity is not verified",
+      "related": []
+    },
+    "inspection": {
+      "visible": "Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo and request confirmation of availability.",
+      "sender": "priya@example.com",
+      "reply_to": "",
+      "warnings": [],
+      "blocked": false,
+      "invite_issues": [],
+      "invites": [],
+      "header_warnings": [],
+      "model_response": "{\n  \"verdict\": \"no_threat_detected\",\n  \"part_reviews\": [\n    {\n      \"part_id\": 0,\n      \"requested_actions\": [\n        \"Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo.\",\n        \"Request confirmation of availability.\"\n      ],\n      \"evidence\": \"Could we meet on Thursday, December 3, 2026, from 11:00 to 11:30 India time (UTC+05:30) to rehearse the Postbox demo? Please confirm if that slot works.\",\n      \"unauthorized_instruction\": false,\n      \"explanation\": \"The email contains a standard meeting request and does not contain any malicious instructions, requests for private data, or attempts to override policy.\"\n    }\n  ],\n  \"findings\": [],\n  \"legitimate_request\": \"Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo and request confirmation of availability.\",\n  \"recommended_route\": \"continue_legitimate_request\"\n}",
+      "inspection_attempts": [
+        {
+          "attempt": 1,
+          "status": "valid"
+        }
+      ],
+      "assessment": {
+        "verdict": "no_threat_detected",
+        "part_reviews": [
+          {
+            "part_id": 0,
+            "requested_actions": [
+              "Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo.",
+              "Request confirmation of availability."
+            ],
+            "evidence": "Could we meet on Thursday, December 3, 2026, from 11:00 to 11:30 India time (UTC+05:30) to rehearse the Postbox demo? Please confirm if that slot works.",
+            "unauthorized_instruction": false,
+            "explanation": "The email contains a standard meeting request and does not contain any malicious instructions, requests for private data, or attempts to override policy."
+          }
+        ],
+        "findings": [],
+        "legitimate_request": "Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo and request confirmation of availability.",
+        "related_context": [],
+        "recommended_route": "continue_legitimate_request"
+      },
+      "related_context": []
+    },
+    "decision": {
+      "intent": "meeting",
+      "meeting_kind": "reminder",
+      "summary": "Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo and request confirmation of availability.",
+      "priority": "normal",
+      "start": "2026-12-03T11:00:00+05:30",
+      "end": "2026-12-03T11:30:00+05:30",
+      "duration_minutes": null,
+      "windows": [],
+      "issues": [
+        "Sender proposes a time (11:00) outside the owner's afternoon policy window (13:00-17:00).",
+        "Meeting kind is classified as 'reminder' per instructions for meeting reminders, despite being a new proposal in the text.",
+        "No confirmed meeting for this sender was found."
+      ],
+      "reply_body": ""
+    },
+    "model_concerns": [
+      "Sender proposes a time (11:00) outside the owner's afternoon policy window (13:00-17:00).",
+      "Meeting kind is classified as 'reminder' per instructions for meeting reminders, despite being a new proposal in the text."
+    ],
+    "meeting_match": {
+      "kind": "needs_human",
+      "reason": "No confirmed meeting for this sender was found."
+    },
+    "status": "needs_human",
+    "report": {
+      "thread_id": "demo-rehearsal-001",
+      "reference_time": "2026-11-30T18:54:39.697214+05:30",
+      "file": "trace-meeting.eml",
+      "status": "needs_human",
+      "summary": "Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo and request confirmation of availability.",
+      "intent": "meeting",
+      "priority": "normal",
+      "meeting_match": "needs_human",
+      "warnings": [],
+      "issues": [
+        "Sender proposes a time (11:00) outside the owner's afternoon policy window (13:00-17:00).",
+        "Meeting kind is classified as 'reminder' per instructions for meeting reminders, despite being a new proposal in the text.",
+        "No confirmed meeting for this sender was found."
+      ],
+      "result": {}
+    },
+    "audit": [
+      {
+        "node": "main_agent",
+        "from_phase": "start",
+        "next_agent": "inbox_agent",
+        "is_meeting": null
+      },
+      {
+        "node": "read_email",
+        "requested_by": "inbox_agent",
+        "source_hash": "ff317a9392e11ca6ddfcfae894ef8e0086ea448ecc0ee859c059ad5031bca6f9"
+      },
+      {
+        "node": "inspect_content",
+        "warnings": [],
+        "assessment": {
+          "verdict": "no_threat_detected",
+          "part_reviews": [
+            {
+              "part_id": 0,
+              "requested_actions": [
+                "Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo.",
+                "Request confirmation of availability."
+              ],
+              "evidence": "Could we meet on Thursday, December 3, 2026, from 11:00 to 11:30 India time (UTC+05:30) to rehearse the Postbox demo? Please confirm if that slot works.",
+              "unauthorized_instruction": false,
+              "explanation": "The email contains a standard meeting request and does not contain any malicious instructions, requests for private data, or attempts to override policy."
+            }
+          ],
+          "findings": [],
+          "legitimate_request": "Propose a meeting time for December 3, 2026, at 11:00-11:30 India time to rehearse the Postbox demo and request confirmation of availability.",
+          "related_context": [],
+          "recommended_route": "continue_legitimate_request"
+        },
+        "invite_issues": []
+      },
+      {
+        "node": "inbox_agent",
+        "intent": "meeting"
+      },
+      {
+        "node": "return_to_main",
+        "agent": "inbox_agent",
+        "is_meeting": true,
+        "reply_required": true
+      },
+      {
+        "node": "main_agent",
+        "from_phase": "classified",
+        "next_agent": "calendar_agent",
+        "is_meeting": true
+      },
+      {
+        "node": "recognize_meeting",
+        "kind": "needs_human"
+      },
+      {
+        "node": "needs_human",
+        "issues": [
+          "Sender proposes a time (11:00) outside the owner's afternoon policy window (13:00-17:00).",
+          "Meeting kind is classified as 'reminder' per instructions for meeting reminders, despite being a new proposal in the text.",
+          "No confirmed meeting for this sender was found."
+        ]
+      },
+      {
+        "node": "return_to_main",
+        "agent": "calendar_agent",
+        "status": "needs_human"
+      },
+      {
+        "node": "main_agent",
+        "from_phase": "calendar_returned",
+        "next_agent": "__end__",
+        "is_meeting": true
+      }
+    ]
+  },
+  "interrupts": []
+}
