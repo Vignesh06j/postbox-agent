@@ -53,13 +53,31 @@ function renderMessage(m){
   if(m.error)panel.append(el('p',m.error,'error'));
   const proposal=state.proposal||{};
   if(proposal.event){panel.append(el('h3',state.booking_result?.booked?'LOCAL BOOKING':'PROPOSED MEETING'),el('div',proposal.event.title+'\n'+proposal.event.start+' → '+proposal.event.end,'proposal'));}
-  if(proposal.reply){panel.append(el('h3',state.result?.outbox_queued?'LOCAL OUTBOX REPLY':'PROPOSED REPLY'),el('div','To: '+proposal.reply.to+'\n\n'+proposal.reply.body,'proposal'));}
+  if(proposal.reply){panel.append(el('h3',state.result?.outbox_queued?'LOCAL OUTBOX REPLY':'PROPOSED REPLY'),renderReply(proposal.reply, 'proposal'));}
   if(m.status==='awaiting_review'){const buttons=el('div',undefined,'actions');for(const action of ['approve','reject']){const b=el('button',action==='approve'?'Approve local actions':'Reject',action==='approve'?'primary':'quiet');b.onclick=()=>takeAction(m.id,'decision',{decision:action},b);buttons.append(b);}panel.append(buttons,el('p','Approval applies to this displayed local plan. No email is sent to an external provider.','hint'));}
   if(m.status==='failed'){const b=el('button','Retry from checkpoint','quiet');b.onclick=()=>takeAction(m.id,'retry',{},b);panel.append(b);}
   const audit=el('details');audit.append(el('summary','View handoffs and saved state'),el('pre',JSON.stringify({audit:state.audit||[],result:state.result||{}},null,2)));panel.append(audit);root.append(panel);
 }
 async function takeAction(id,path,body,button){button.disabled=true;try{await api('/api/messages/'+id+'/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});currentSignature='';await refresh();}catch(e){$('connection').textContent=e.message;button.disabled=false;}}
-async function renderOverview(){const d=await api('/api/overview');for(const [id,items,format] of [['outbox',d.local_outbox,e=>'To: '+e.to+'\n'+e.subject+'\n'+e.body],['followups',d.followups,e=>e.subject+'\nDue: '+e.due]]){const box=$(id);box.replaceChildren();if(!items.length)box.append(el('p','Nothing here yet.','hint'));for(const item of items)box.append(el('div',format(item),'overview-item'));}}
+function renderReply(reply, className) {
+  const card = el('div', undefined, className);
+  card.append(el('strong', 'To: ' + reply.to, 'reply-recipient'));
+  if (reply.subject && className === 'overview-item') card.append(el('div', reply.subject));
+  card.append(el('div', reply.body));
+  return card;
+}
+
+async function renderOverview() {
+  const {local_outbox, followups} = await api('/api/overview');
+  const outbox = $('outbox');
+  outbox.replaceChildren(...local_outbox.map(reply => renderReply(reply, 'overview-item')));
+  if (!local_outbox.length) outbox.append(el('p', 'Nothing here yet.', 'hint'));
+
+  const followupList = $('followups');
+  followupList.replaceChildren(...followups.map(item =>
+    el('div', item.subject + '\nDue: ' + item.due, 'overview-item')));
+  if (!followups.length) followupList.append(el('p', 'Nothing here yet.', 'hint'));
+}
 $('new-mail').onclick=()=>{$('form-error').textContent='';$('receive-dialog').showModal();};$('close-dialog').onclick=()=>$('receive-dialog').close();
 $('receive-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));const r=await api('/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});$('receive-dialog').close();e.target.reset();choose(r.id);}catch(err){$('form-error').textContent=err.message;}finally{button.disabled=false;}};
 $('email-file').onchange = async event => {

@@ -305,3 +305,11 @@ img.brand-mark { display: block; flex-shrink: 0; }
   color: #fff;
   border-color: var(--primary);
 }
+
+.reply-recipient {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
