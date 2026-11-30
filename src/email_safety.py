@@ -146,7 +146,7 @@ def assess_email(email: dict, trusted_domains: list[str], model=None) -> dict:
                 raise ValueError("Complete email exceeds inspection input budget; no content was silently truncated.")
             if model is None:
                 from src.agent import create_model
-                model = create_model().model_copy(update={"num_predict": 1800, "num_ctx": 8192, "reasoning": False})
+                model = create_model(output_tokens=1800, context_tokens=8192)
             request = {"untrusted_email": untrusted}
             if attempts:
                 request["validation_feedback"] = ("Repair the previous invalid assessment. "

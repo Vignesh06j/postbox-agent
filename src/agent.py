@@ -7,9 +7,12 @@ import os
 from pathlib import Path
 from typing import Annotated, Literal, TypedDict
 
+import httpx
 from dotenv import load_dotenv
 from langchain.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain.tools import tool
+from langchain_core.language_models import BaseChatModel
+from langchain_groq import ChatGroq
 from langchain_ollama import ChatOllama
 from langgraph.graph import END, START, StateGraph
 
@@ -37,16 +40,37 @@ tools = [add, multiply, divide]
 tools_by_name = {item.name: item for item in tools}
 
 
-def create_model() -> ChatOllama:
-    """Connect to the existing server; never pull or start a model automatically."""
+def create_model(*, output_tokens=512, context_tokens=None) -> BaseChatModel:
+    """Prefer an installed Ollama model. Only use Groq when local inference is unavailable."""
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-    return ChatOllama(
-        model=os.getenv("OLLAMA_MODEL", "qwen3.5:latest"),
-        base_url=os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
-        temperature=0,
-        reasoning=False,
-        num_predict=512,
-        client_kwargs={"timeout": 120.0},
+    name = os.getenv("OLLAMA_MODEL", "").strip() or "qwen3.5:latest"
+    url = os.getenv("OLLAMA_BASE_URL", "").strip() or "http://127.0.0.1:11434"
+    try:
+        response = httpx.post(url.rstrip("/") + "/api/show", json={"model": name},
+                              timeout=2.0, trust_env=False)
+        if response.status_code != 404 and response.status_code < 500:
+            response.raise_for_status()
+            if not isinstance(response.json().get("model_info"), dict):
+                raise RuntimeError("Ollama did not return model information. Check OLLAMA_BASE_URL.")
+            return ChatOllama(model=name, base_url=url, temperature=0, reasoning=False,
+                              num_predict=output_tokens, num_ctx=context_tokens,
+                              client_kwargs={"timeout": 120.0})
+    except (httpx.ConnectError, httpx.TimeoutException):
+        pass
+    except (httpx.HTTPStatusError, httpx.InvalidURL, ValueError, AttributeError) as exc:
+        raise RuntimeError("Could not verify Ollama. Check OLLAMA_BASE_URL and server access.") from exc
+
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    allow_groq = os.getenv("POSTBOX_ALLOW_GROQ_FALLBACK", "true").strip().lower() == "true"
+    if not key or not allow_groq:
+        raise RuntimeError(
+            "The configured Ollama model is unavailable. Start Ollama and install the model, "
+            "or configure GROQ_API_KEY and enable POSTBOX_ALLOW_GROQ_FALLBACK."
+        )
+    return ChatGroq(
+        model=os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-20b",
+        api_key=key, temperature=0, reasoning_format="hidden", reasoning_effort="low",
+        max_tokens=max(output_tokens, 2048), timeout=45, max_retries=2,
     )
 
 

@@ -1,23 +1,32 @@
 # postbox-agent
 
-Local inbox and calendar agents built on the [LangGraph Python quickstart](https://docs.langchain.com/oss/python/langgraph/quickstart),
-using [ChatOllama](https://docs.langchain.com/oss/python/integrations/chat/ollama)
-and `qwen3.5:latest`. The calculator tutorial remains available in `src/agent.py`.
+Local inbox and calendar agents built on the [LangGraph Python quickstart](https://docs.langchain.com/oss/python/langgraph/quickstart). Postbox prefers local Ollama and can fall back to Groq when the configured Ollama model is unavailable.
 
-## Inbox and calendar agents
+## First-time setup
 
-Start the Flask inbox and automatic email worker:
+From the cloned repository, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run in PowerShell:
 
 ```powershell
 uv sync --python 3.12 --locked
-uv run python -m src.web
+Copy-Item .env.example .env
 ```
 
-Open http://127.0.0.1:5000. Compose a received message, import an `.eml` file, or
-deliver mail through SMTP at `127.0.0.1:1025` to `agent@postbox.test`. Arrival saves
-the email and automatically queues the loop starting at `main_agent`. The UI shows
-progress, security findings, existing approval requests, calendar bookings, and
-local replies. Replies remain local. See [web inbox setup](docs/web-inbox.md).
+Choose how the agent gets model access:
+
+- **Ollama (local).** Install [Ollama](https://ollama.com/download), start it, and run `ollama pull qwen3.5:latest`. The default endpoint is `http://127.0.0.1:11434`. Postbox checks whether the model is installed. Ollama can load it on demand, so it does not have to appear in `ollama ps`.
+- **Groq fallback or Groq-only.** Set `GROQ_API_KEY` in your shell or ignored `.env` using the key from your [Groq console](https://console.groq.com/keys). Leave `POSTBOX_ALLOW_GROQ_FALLBACK=true`. If Ollama is stopped or its configured model is missing, Postbox uses `openai/gpt-oss-20b` via [ChatGroq](https://docs.langchain.com/oss/python/integrations/chat/groq). It supports the tool calls and structured JSON needed for inbox triage, security inspection, and meeting extraction. Set `GROQ_MODEL` only to a model that supports both features. See the [Groq model documentation](https://console.groq.com/docs/model/openai/gpt-oss-20b) and [structured outputs documentation](https://console.groq.com/docs/structured-outputs).
+
+Groq inference sends the model inputs, including email content and configured conversation context, to Groq. For local-only processing, set `POSTBOX_ALLOW_GROQ_FALLBACK=false`. A configured key enables fallback by default. Missing provider access leaves the email saved and the run marked failed. Fix the configuration and retry from the inbox. Keep the key out of Git and restart Flask after changing settings.
+
+Start the UI and background worker:
+
+```powershell
+uv run python -m src.web --port 5050
+```
+
+Open [http://127.0.0.1:5050](http://127.0.0.1:5050). Use **Receive an email**, import an `.eml` file, or deliver locally via SMTP at `127.0.0.1:1025` to `agent@postbox.test`. To test both agents, submit a plain-text request for a future slot between 09:00 and 17:00 IST (UTC+05:30). Check **Inbox**, **Calendar**, and **Replies & follow-ups**. Replies stay in the local outbox. See [web inbox setup](docs/web-inbox.md).
+
+## Inbox and calendar agents
 
 Start the connected, persistent workflow:
 

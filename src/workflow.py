@@ -194,7 +194,7 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
             decision = InboxDecision(intent="human", summary="Message requires human handling.", priority="high",
                                      issues=inspected["invite_issues"] or inspected["warnings"])
         else:
-            llm = model if model is not None else create_model().model_copy(update={"num_predict": 1400})
+            llm = model if model is not None else create_model(output_tokens=1400)
             extractor = llm.with_structured_output(InboxDecision, method="json_schema")
             try:
                 messages = [
