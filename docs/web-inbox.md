@@ -154,6 +154,7 @@ while the key stays in the server environment.
 
 | Symptom | What to check |
 | --- | --- |
+| On Windows, uv reports incompatible hardlinks or error 396 | Run `uv sync --python 3.12 --locked --link-mode copy`. |
 | Flask cannot bind to its port | Pass a different `--port` for HTTP or use `--no-smtp` if another service owns port 1025. Open the HTTP port you selected. |
 | Emails stay queued | Check whether the agent is paused. Start with `python -m src.web` through uv so the worker is running. |
 | An email fails before classification | Run `ollama list` and check the installed model name, or configure your own Groq key. After correcting the provider, retry the email. |

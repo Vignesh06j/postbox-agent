@@ -19,11 +19,12 @@ Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). O
 ~~~powershell
 git clone https://github.com/YOUR_GITHUB_USER/postbox-agent.git
 cd postbox-agent
-uv sync --python 3.12 --locked
+uv sync --python 3.12 --locked --link-mode copy
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ~~~
 
-On macOS or Linux, use `[ -f .env ] || cp .env.example .env` in place of the PowerShell copy command.
+Copy mode avoids hardlink errors on some Windows filesystems. On macOS or Linux,
+use `[ -f .env ] || cp .env.example .env` in place of the PowerShell copy command.
 
 Choose a model provider:
 
