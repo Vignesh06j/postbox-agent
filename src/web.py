@@ -9,20 +9,25 @@ import json
 from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 from email import policy
+from email.errors import MessageError
 from email.message import EmailMessage
 from email.parser import BytesParser
 from email.utils import format_datetime, make_msgid
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, render_template, request, session
+from flask import Flask, abort, jsonify, render_template, request, session, g, redirect
 from werkzeug.exceptions import HTTPException
 
+from src.accounts import Accounts, CLOSINGS, COOKIE, SESSION_SECONDS
 from src.mail_queue import MailQueue
 from src.mail_worker import MailWorker
 from src.workflow import open_workflow
 from src.workflow_store import ActionStore
 from src.calendar_ui import preferences, project_event, zones
+
+BULK_UPLOAD_LIMIT = 20
+EMAIL_SIZE_LIMIT = 256_000
 
 
 def local_secret(path):
@@ -44,6 +49,7 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
         INBOX_ADDRESS=os.getenv("POSTBOX_INBOX_ADDRESS", "agent@postbox.test"),
         INGEST_TOKEN=os.getenv("POSTBOX_INGEST_TOKEN", ""),
         TRUSTED_DOMAINS=[d.strip() for d in os.getenv("POSTBOX_TRUSTED_DOMAINS", "").split(",") if d.strip()],
+        AUTO_ACTIONS=os.getenv("POSTBOX_AUTO_ACTIONS", "true").lower() == "true",
         MAX_CONTENT_LENGTH=300_000,
         TRUSTED_HOSTS=["127.0.0.1", "localhost", "[::1]"],
         SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict",
@@ -53,8 +59,10 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
     queue = MailQueue(app.config["MAIL_ROOT"])
     app.secret_key = app.config.get("SECRET_KEY") or local_secret(queue.root / "session.key")
     app.config["INGEST_TOKEN"] = app.config["INGEST_TOKEN"] or local_secret(queue.root / "ingest.token")
+    accounts = Accounts(queue, app.secret_key)
     worker = MailWorker(queue, app.config["CALENDAR_PATH"], workflow_factory=workflow_factory,
-                        trusted_domains=app.config["TRUSTED_DOMAINS"])
+                        trusted_domains=app.config["TRUSTED_DOMAINS"], auto_actions=app.config["AUTO_ACTIONS"],
+                        reply_profile=accounts.reply_profile)
     app.extensions.update(mail_queue=queue, mail_worker=worker)
 
     def csrf_token():
@@ -64,10 +72,10 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
 
     def authorize(*, ingestion=False):
         bearer = request.headers.get("Authorization", "")
-        if ingestion and hmac.compare_digest(bearer, "Bearer " + app.config["INGEST_TOKEN"]):
+        if ingestion and hmac.compare_digest(bearer.encode(), ("Bearer " + app.config["INGEST_TOKEN"]).encode()):
             return
         supplied = request.headers.get("X-CSRF-Token", "")
-        if not supplied or not hmac.compare_digest(supplied, session.get("csrf", "")):
+        if not supplied or not hmac.compare_digest(supplied.encode(), session.get("csrf", "").encode()):
             abort(403, description="Missing session token. Reload the inbox and retry.")
 
     def public_message(row, *, detail=False):
@@ -86,35 +94,79 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
         return result
 
     @app.before_request
-    def signed_out_session():
-        if not session.get("signed_out") or request.endpoint in {"index", "signin", "signout", "static", "health"}:
+    def require_owner():
+        g.owner_session = None
+        if request.endpoint in {"static", "health", "signin", "register"}:
             return
         if request.endpoint == "receive_message" and hmac.compare_digest(
-                request.headers.get("Authorization", ""), "Bearer " + app.config["INGEST_TOKEN"]):
+                request.headers.get("Authorization", "").encode(),
+                ("Bearer " + app.config["INGEST_TOKEN"]).encode()):
             return
-        abort(403, description="This browser session is signed out.")
+        g.owner_session = accounts.validate(request.cookies.get(COOKIE))
+        if not g.owner_session and request.endpoint != "index":
+            abort(403, description="Sign in to access this workspace.")
+
+    def auth_page(error=None, status=200):
+        return render_template("auth.html", csrf=csrf_token(), setup=accounts.owner() is None,
+                               error=error), status
 
     @app.get("/")
     def index():
-        if session.get("signed_out"):
-            return render_template("signed-out.html", csrf=csrf_token())
-        return render_template("inbox.html", csrf=csrf_token(), address=app.config["INBOX_ADDRESS"])
+        if not g.owner_session:
+            return auth_page()
+        return render_template("inbox.html", csrf=csrf_token(), address=app.config["INBOX_ADDRESS"],
+                               closings=CLOSINGS)
+
+    def check_auth_form():
+        supplied = request.form.get("csrf", "").encode()
+        if not supplied or not hmac.compare_digest(supplied, session.get("csrf", "").encode()):
+            abort(403)
+
+    def signed_in():
+        accounts.revoke(accounts.validate(request.cookies.get(COOKIE)))
+        session.clear()
+        response = redirect("/")
+        response.set_cookie(COOKIE, accounts.issue(), max_age=SESSION_SECONDS,
+                            httponly=True, secure=request.is_secure, samesite="Strict", path="/")
+        return response
+
+    @app.post("/register")
+    def register():
+        check_auth_form()
+        try:
+            accounts.register(request.form.get("name", ""), request.form.get("email", ""),
+                              request.form.get("password", ""))
+        except ValueError as exc:
+            return auth_page(str(exc), 400)
+        return signed_in()
+
+    @app.post("/signin")
+    def signin():
+        check_auth_form()
+        if not accounts.authenticate(request.form.get("email", ""), request.form.get("password", "")):
+            return auth_page("Email or password is incorrect.", 401)
+        return signed_in()
 
     @app.post("/api/signout")
     def signout():
         authorize()
+        accounts.revoke(g.owner_session)
         session.clear()
-        session["signed_out"] = True
-        return jsonify(signed_out=True)
+        response = jsonify(signed_out=True)
+        response.delete_cookie(COOKIE, path="/", httponly=True, samesite="Strict")
+        return response
 
-    @app.post("/signin")
-    def signin():
-        supplied = request.form.get("csrf", "")
-        if not supplied or not hmac.compare_digest(supplied, session.get("csrf", "")):
-            abort(403)
-        session.clear()
-        from flask import redirect
-        return redirect("/")
+    @app.route("/api/profile", methods=["GET", "POST"])
+    def profile():
+        if request.method == "GET":
+            return jsonify(accounts.owner())
+        authorize()
+        data = request.get_json(silent=True)
+        if (not isinstance(data, dict) or not {"name", "closing"} <= data.keys()
+                or data.keys() - {"name", "closing", "about_me"}
+                or ("about_me" in data and not isinstance(data["about_me"], str))):
+            raise ValueError("Provide a name and reply closing.")
+        return jsonify(accounts.update_profile(data["name"], data["closing"], data.get("about_me")))
 
     @app.get("/api/session")
     def browser_session():
@@ -174,6 +226,37 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
         queue.enqueue(key, "continue")
         worker.wake.set()
         return jsonify(status="queued"), 202
+
+    @app.post("/api/messages/bulk")
+    def receive_bulk():
+        authorize()
+        request.max_content_length = BULK_UPLOAD_LIMIT * (EMAIL_SIZE_LIMIT + 2048)
+        request.max_form_parts = BULK_UPLOAD_LIMIT
+        files = request.files.getlist("email")
+        if not 1 <= len(files) <= BULK_UPLOAD_LIMIT:
+            raise ValueError(f"Choose between 1 and {BULK_UPLOAD_LIMIT} .eml files.")
+
+        results = []
+        for upload in files:
+            filename = (upload.filename or "Unnamed file")[:255]
+            try:
+                if not filename.lower().endswith(".eml"):
+                    raise ValueError("Choose an .eml file.")
+                key, created = queue.receive(upload.read(EMAIL_SIZE_LIMIT + 1))
+                results.append({"filename": filename, "id": key,
+                                "status": "queued" if created else "duplicate"})
+            except ValueError as exc:
+                results.append({"filename": filename, "status": "rejected", "error": str(exc)})
+            except MessageError:
+                results.append({"filename": filename, "status": "rejected",
+                                "error": "Email headers could not be parsed."})
+            except (OSError, sqlite3.Error):
+                app.logger.exception("Bulk email could not be queued")
+                results.append({"filename": filename, "status": "rejected",
+                                "error": "Local queue unavailable. Retry this file."})
+        if any(result["status"] == "queued" for result in results):
+            worker.wake.set()
+        return jsonify(results=results)
 
     @app.get("/api/overview")
     def overview():
