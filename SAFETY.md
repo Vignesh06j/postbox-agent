@@ -25,7 +25,8 @@ HTTP delivery token cannot approve actions. Generated secrets and email sources
 remain under ignored `runtime/web/`. Existing LangSmith settings apply to these
 runs too. This local app has no multi-user authentication.
 
-Raw deliveries are size limited and identical bytes are deduplicated. Uploaded
+Raw deliveries are size limited. Identical deliveries enter the inbox separately,
+and content-based action receipts prevent repeated local side effects. Uploaded
 filenames cannot select storage paths. One worker processes durable jobs serially;
 restarts recover unfinished jobs and resume graph checkpoints.
 

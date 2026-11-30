@@ -45,9 +45,10 @@ share action memory so reminders can refer to confirmed meetings. Up to five
 matching reference messages are copied into each message's scoped inbox.
 The JSON calendar stays read-only; bookings use the existing SQLite overlay.
 
-Exact raw redeliveries share a SHA-256 ID and do not create another job. Separately
-composed emails have distinct IDs; graph meeting recognition decides whether a
-later message is a reminder. A file lock permits one worker per workspace.
+Each delivery gets a new inbox ID and job, including identical emails. The
+workflow uses the original content hash to prevent identical deliveries from
+repeating local actions. Meeting recognition also checks separately composed
+reminders. A file lock permits one worker per workspace.
 Restarts recover claimed jobs; checkpoint and action receipts prevent replayed
 local bookings and replies.
 
@@ -68,7 +69,7 @@ Invoke-RestMethod http://127.0.0.1:5000/api/messages -Method Post `
   -InFile data/inbox/meeting.eml
 ```
 
-New delivery returns 202; identical raw redelivery returns 200.
+Every accepted delivery returns 202 with its own inbox ID.
 `GET /api/messages` and `/api/messages/ID` return status and details.
 `GET /api/overview` returns local bookings, outbox, and follow-ups.
 `GET /health` reports the worker. Review and retry require a browser session CSRF
@@ -129,5 +130,5 @@ and rejects exact slots that have already started relative to that clock.
 
 `uv run python -m unittest discover -s tests -v` covers actual graph execution with
 a deterministic model: intake, review, booking/reply completion, retry, recovery,
-deduplication, worker locking, token boundaries, HTML isolation, upload paths,
+duplicate delivery handling, worker locking, token boundaries, HTML isolation, upload paths,
 size limits, and SMTP recipient restrictions.
