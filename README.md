@@ -101,6 +101,44 @@ Copy [`.env.example`](.env.example) on first setup. Shell environment variables 
 
 The web workspace holds raw emails, queue entries, the owner account, profile preferences, checkpoints, and local actions. The workflow CLI stores its data in `runtime/default/` unless you pass `--workspace`. Keep real mail, private calendars, and unredacted traces out of Git.
 
+## Tools and documentation
+
+### Application stack
+
+| Tool | Used for | Documentation |
+| --- | --- | --- |
+| Python and uv | Runtime, dependency installation, and lockfile | [Python](https://docs.python.org/3/), [uv](https://docs.astral.sh/uv/) |
+| LangGraph and `langgraph-checkpoint-sqlite` | Agent routing, review interrupts, and SQLite checkpoints | [Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api), [Persistence](https://docs.langchain.com/oss/python/langgraph/persistence) |
+| LangChain and Pydantic | Model tool calls, security middleware, and structured output validation | [Tools](https://docs.langchain.com/oss/python/langchain/tools), [Guardrails](https://docs.langchain.com/oss/python/langchain/guardrails), [Pydantic](https://docs.pydantic.dev/latest/) |
+| Ollama and `langchain-ollama` | Preferred local inference with Qwen3.5 | [Ollama](https://docs.ollama.com/), [ChatOllama](https://docs.langchain.com/oss/python/integrations/chat/ollama) |
+| Groq and `langchain-groq` | Optional hosted inference fallback with GPT-OSS 20B | [Groq](https://console.groq.com/docs/overview), [ChatGroq](https://docs.langchain.com/oss/python/integrations/chat/groq) |
+| HTTPX and python-dotenv | Ollama availability probe and local environment loading | [HTTPX](https://www.python-httpx.org/), [python-dotenv](https://bbc2.github.io/python-dotenv/) |
+| Flask, Jinja, HTML, CSS, and JavaScript | Dashboard, HTTP API, templates, and browser interactions | [Flask](https://flask.palletsprojects.com/en/stable/), [Jinja](https://jinja.palletsprojects.com/en/stable/), [Web platform](https://developer.mozilla.org/en-US/docs/Web) |
+| aiosmtpd and Python `email` | Local SMTP intake and MIME parsing | [aiosmtpd](https://aiosmtpd.aio-libs.org/en/latest/), [MIME parsing](https://docs.python.org/3/library/email.parser.html) |
+| PyJWT and Werkzeug | Signed owner sessions and password hashing | [PyJWT](https://pyjwt.readthedocs.io/en/stable/), [Werkzeug security helpers](https://werkzeug.palletsprojects.com/en/stable/utils/#module-werkzeug.security) |
+| SQLite and Python `sqlite3` | Durable mail queue, account and profile storage, and local action records | [SQLite](https://www.sqlite.org/docs.html), [Python sqlite3](https://docs.python.org/3/library/sqlite3.html) |
+| Python `zoneinfo` and `tzdata` | IANA timezone conversion, including daylight saving changes | [zoneinfo and its data sources](https://docs.python.org/3/library/zoneinfo.html) |
+| LangSmith | Optional workflow tracing | [LangSmith](https://docs.langchain.com/langsmith/home) |
+| Python `unittest` | Regression tests | [unittest](https://docs.python.org/3/library/unittest.html) |
+
+### Agent tool inventory
+
+| Area | Tool | What it does |
+| --- | --- | --- |
+| Connected inbox | `read_email` | Reads the single email selected by the workflow. |
+| Standalone inbox | `list_messages` | Lists local message IDs and headers. |
+| Standalone inbox | `read_message` | Reads a known message ID and supported MIME content. |
+| Standalone inbox | `propose_reply` | Creates an unsent reply proposal for a known email. |
+| Inbox security | `check_sender_headers` | Reports configured-domain and Reply-To discrepancies. |
+| Inbox security | `read_mime_alternatives` | Returns plain text, HTML, and supported decoded text attachments as untrusted evidence. |
+| Inbox security | `assess_message_security` | Inspects the selected email and recommends continuing, quarantining, or seeking review. |
+| Calendar | `list_events` | Lists events from the local snapshot. |
+| Calendar | `find_free_slots` | Finds fitting intervals within a requested window. |
+| Calendar | `propose_event` | Validates an event against existing bookings and returns a proposal. |
+| Calculator quickstart | `add`, `multiply`, `divide` | Demonstrate tool calling in the standalone LangGraph example. |
+
+The connected workflow writes bookings, reply drafts, and follow-ups through local action handlers after validation. See the [agent design](AGENT.md), [workflow guide](docs/workflow.md), [web inbox guide](docs/web-inbox.md), and [safety controls](SAFETY.md) for setup, implementation details, and limits.
+
 ## Test and inspect
 
 ~~~powershell
