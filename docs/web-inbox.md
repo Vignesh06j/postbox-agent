@@ -54,6 +54,12 @@ local bookings and replies.
 
 ## Local delivery API
 
+Large promotional messages with an unsubscribe header, bulk or list headers,
+and a clear promotional subject are filed without a model call. The inbox keeps
+the message for inspection, and no reply or booking is created. Replies, known
+profile contacts, and messages with unclear subjects use the usual workflow.
+The existing per-email intake limit still applies.
+
 SMTP listens at `127.0.0.1:1025` and accepts `agent@postbox.test` by default.
 Change the recipient with `POSTBOX_INBOX_ADDRESS`. There is no account login or
 external sending. A real provider needs an explicitly configured delivery bridge.
