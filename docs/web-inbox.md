@@ -9,6 +9,18 @@ SMTP listener; use the module command to start all components once.
 
 ## Email arrival
 
+Clean, validated requests queue local replies and follow-ups automatically.
+A meeting books automatically only when security inspection is clean, the
+requested slot is available, and the classifier quotes the selected email body
+to show an actual meeting request. The default owner
+workday is 09:00–17:00 Asia/Kolkata (UTC+05:30). The web owner's timezone
+preference controls the zone used for those hours. The afternoon preference
+only resolves requests that explicitly ask for an afternoon. Suspicious mixed
+content still requires review before any local action.
+
+Set `POSTBOX_AUTO_ACTIONS=false` to require review even for clean requests, or
+use `--require-review` on the workflow CLI. No external email is sent.
+
 The header shows whether the agent is on. **Stop agent** pauses new processing
 and stops active graph execution at its next chain boundary; an in-flight model
 call or action may finish. Mail continues queuing. The pause survives restarts.
@@ -84,10 +96,19 @@ offset arithmetic is needed. Naive timestamps are rejected.
 `POST /api/settings` validates updates. Settings live in the inbox SQLite database.
 Timezone data comes from Python zoneinfo and the existing tzdata dependency.
 
-The sidebar footer Sign out button clears the browser session and blocks that
-session's mail/settings APIs until Open local workspace is selected. It leaves
-the worker and delivery receiver on. This is a local session boundary, not account
-authentication: there is no account password or remote identity provider.
+On first visit, register the workspace owner. SQLite records the name, email,
+password hash, and reply closing. Sign-in issues an eight-hour JWT in an
+HttpOnly cookie. The sidebar footer **Sign out** revokes the session and leaves
+the worker and delivery receiver on. Use **Profile** to change the display name
+and closing. New jobs snapshot those preferences for reply drafting. The
+account email and password hash are excluded from the model's profile input.
+Existing reply drafts and pending reviews keep their saved content.
+
+**About me** lets the owner describe their role, projects, and key contacts.
+The classifier uses it to recognize relevant messages. An exact sender email
+listed in the profile marks a clean message high priority, without changing queue
+order or bypassing security and calendar checks. The active model provider
+receives this context for classification.
 
 ## Validation
 

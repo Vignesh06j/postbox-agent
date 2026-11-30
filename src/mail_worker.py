@@ -2,8 +2,6 @@
 
 import os
 import threading
-from datetime import datetime
-from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from langgraph.types import Command
@@ -29,11 +27,13 @@ class KillGuard(BaseCallbackHandler):
 
 
 class MailWorker:
-    def __init__(self, queue, calendar, *, workflow_factory=open_workflow, trusted_domains=None):
+    def __init__(self, queue, calendar, *, workflow_factory=open_workflow, trusted_domains=None, auto_actions=False, reply_profile=None):
         self.queue = queue
         self.calendar = str(Path(calendar).resolve())
         self.workflow_factory = workflow_factory
         self.trusted_domains = trusted_domains or []
+        self.auto_actions = auto_actions
+        self.reply_profile = reply_profile
         self.wake = threading.Event()
         self.stopped = threading.Event()
         self.thread = None
@@ -108,8 +108,9 @@ class MailWorker:
                 if not saved.values:
                     settings = preferences(self.queue)
                     inputs = start_input(row["email_path"], self.calendar, cfg["configurable"]["thread_id"],
-                                         trusted_domains=self.trusted_domains,
-                                         reference_time=datetime.now(ZoneInfo(settings["timezone"])).isoformat(),
+                                         trusted_domains=self.trusted_domains, auto_actions=self.auto_actions,
+                                         owner_timezone=settings["timezone"],
+                                         reply_profile=self.reply_profile() if self.reply_profile else None,
                                          scheduling_policy={k: settings[k] for k in ("afternoon_start", "afternoon_end")})
                 elif pending_review:
                     if job["operation"] == "resume":

@@ -1,11 +1,25 @@
 """Normalize a bounded set of relative-date phrases using explicit owner policy."""
 
 import re
-from datetime import datetime, time, timedelta
+from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 
 DEFAULT_POLICY = {"afternoon_start": "13:00", "afternoon_end": "17:00"}
+WORKDAY_START = time(9)
+WORKDAY_END = time(17)
+
+
+def workday_windows(begin, finish, zone):
+    """Intersect an offset-aware request with the owner's local working days."""
+    day = begin.astimezone(zone).date()
+    last_day = finish.astimezone(zone).date()
+    while day <= last_day:
+        start = max(begin, datetime.combine(day, WORKDAY_START, zone).astimezone(timezone.utc))
+        end = min(finish, datetime.combine(day, WORKDAY_END, zone).astimezone(timezone.utc))
+        if start < end:
+            yield start, end
+        day += timedelta(days=1)
 
 
 def resolve_requested_windows(body: str, reference_time: str, policy: dict) -> dict:
