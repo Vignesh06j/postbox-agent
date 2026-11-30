@@ -100,12 +100,12 @@ $('email-file').onchange = async event => {
   summary.textContent = 'Uploading ' + files.length + ' file(s)…';
   try {
     const response = await api('/api/messages/bulk', {method: 'POST', body});
-    const totals = {queued: 0, duplicate: 0, rejected: 0};
+    const totals = {queued: 0, rejected: 0};
     for (const result of response.results) {
       totals[result.status]++;
-      const status = {queued: 'Queued', duplicate: 'Already imported', rejected: result.error}[result.status];
+      const status = {queued: 'Queued', rejected: result.error}[result.status];
       const item = el('li', result.filename + ' — ' + status);
-      if (result.id && !result.removed) {
+      if (result.id) {
         const open = el('button', 'View email', 'quiet');
         open.type = 'button';
         open.onclick = () => {
@@ -118,7 +118,7 @@ $('email-file').onchange = async event => {
       results.append(item);
     }
     results.hidden = false;
-    summary.textContent = totals.queued + ' queued · ' + totals.duplicate + ' duplicates · ' + totals.rejected + ' rejected';
+    summary.textContent = totals.queued + ' queued · ' + totals.rejected + ' rejected';
     refresh();
   } catch (error) {
     summary.textContent = error.message;

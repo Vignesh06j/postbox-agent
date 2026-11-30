@@ -1,6 +1,5 @@
 """Durable local mail receipt and a single-worker job queue."""
 
-import hashlib
 import json
 import sqlite3
 from contextlib import contextmanager
@@ -9,6 +8,7 @@ from email import policy
 from email.parser import BytesParser
 from email.utils import parseaddr
 from pathlib import Path
+from uuid import uuid4
 
 
 def timestamp():
@@ -52,12 +52,9 @@ class MailQueue:
         sender = str(parsed.get("From", ""))
         if "@" not in parseaddr(sender)[1]:
             raise ValueError("Email needs a valid From header.")
-        key = hashlib.sha256(raw).hexdigest()
+        key = uuid4().hex
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            existing = db.execute("SELECT id FROM messages WHERE id=?", (key,)).fetchone()
-            if existing:
-                return key, False
             if db.execute("SELECT count(*) FROM jobs WHERE status IN ('queued','running')").fetchone()[0] >= 100:
                 raise ValueError("Inbox processing queue is full. Try again after pending messages finish.")
             folder = self.root / "mail" / key
@@ -70,7 +67,7 @@ class MailQueue:
                        str(parsed.get("Message-ID", "")), refs, timestamp(), str(path), "queued", "Email received"))
             db.execute("INSERT INTO jobs(message_id,operation,status,created_at) VALUES (?,'run','queued',?)",
                        (key, timestamp()))
-        return key, True
+        return key
 
     def list_messages(self):
         with self.connect() as db:

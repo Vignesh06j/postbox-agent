@@ -78,16 +78,26 @@ class WebTests(unittest.TestCase):
         self.assertEqual(len(actions["local_outbox"]), 1)
         self.assertEqual(len(actions["followups"]), 1)
 
-    def test_raw_delivery_retries_are_deduplicated(self):
+    def test_identical_deliveries_are_queued_but_booking_is_not_repeated(self):
         raw = b"From: mira@example.com\r\nSubject: Hello\r\n\r\nHello."
         headers = {"Authorization": "Bearer test-ingest-token"}
         first = self.client.post("/api/messages", data=raw, content_type="message/rfc822", headers=headers)
+        first_id = first.json["id"]
+        self.worker.process_one()
+        self.client.post(f"/api/messages/{first_id}/decision", json={"decision": "approve"}, headers=self.headers)
+        self.worker.process_one()
         second = self.client.post("/api/messages", data=raw, content_type="message/rfc822", headers=headers)
-        self.assertEqual((first.status_code, second.status_code), (202, 200))
-        self.assertEqual(first.json["id"], second.json["id"])
-        self.assertEqual(len(self.queue.list_messages()), 1)
-        self.assertIsNotNone(self.queue.claim())
-        self.assertIsNone(self.queue.claim())
+        self.assertEqual((first.status_code, second.status_code), (202, 202))
+        first_id, second_id = first.json["id"], second.json["id"]
+        self.assertNotEqual(first_id, second_id)
+        self.assertEqual(len(self.queue.list_messages()), 2)
+        self.worker.process_one()
+        self.client.post(f"/api/messages/{first_id}/decision", json={"decision": "approve"}, headers=self.headers)
+        self.worker.process_one()
+        self.assertEqual(self.queue.message(second_id)["status"], "already_processed")
+        overview = self.client.get("/api/overview").json
+        self.assertEqual(len(overview["bookings"]), 1)
+        self.assertEqual(len(overview["local_outbox"]), 1)
 
     def test_mutations_require_session_proof_and_ingest_token_cannot_approve(self):
         self.assertEqual(self.client.post("/api/messages", json={}).status_code, 403)
@@ -233,16 +243,16 @@ class WebTests(unittest.TestCase):
             jobs = [row["message_id"] for row in db.execute("SELECT message_id FROM jobs ORDER BY id")]
         self.assertEqual(jobs, [item["id"] for item in results])
 
-    def test_bulk_upload_reports_duplicate_and_invalid_files_without_losing_valid_mail(self):
+    def test_bulk_upload_accepts_identical_files_and_reports_invalid_files(self):
         raw = b"From: bulk@example.com\r\nSubject: Duplicate\r\n\r\nHello"
         files = [(io.BytesIO(raw), "one.eml"), (io.BytesIO(raw), "two.eml"),
                  (io.BytesIO(b"Missing sender"), "bad.eml"),
                  (io.BytesIO(b"x" * 256_001), "large.eml")]
         response = self.client.post("/api/messages/bulk", data={"email": files}, headers=self.headers)
         results = response.json["results"]
-        self.assertEqual([item["status"] for item in results], ["queued", "duplicate", "rejected", "rejected"])
-        self.assertEqual(results[0]["id"], results[1]["id"])
-        self.assertEqual(len(self.queue.list_messages()), 1)
+        self.assertEqual([item["status"] for item in results], ["queued", "queued", "rejected", "rejected"])
+        self.assertNotEqual(results[0]["id"], results[1]["id"])
+        self.assertEqual(len(self.queue.list_messages()), 2)
         self.assertEqual(self.app.test_client().post("/api/messages/bulk").status_code, 403)
 
     def test_signout_ends_browser_access_without_pausing_agent(self):

@@ -207,9 +207,9 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
             raw = request.get_data()
         else:
             raise ValueError("Send JSON, a multipart email file, or message/rfc822 bytes.")
-        key, created = queue.receive(raw)
+        key = queue.receive(raw)
         worker.wake.set()
-        return jsonify(id=key, created=created, message=public_message(queue.message(key))), 202 if created else 200
+        return jsonify(id=key, created=True, message=public_message(queue.message(key))), 202
 
     @app.post("/api/messages/<key>/decision")
     def decision(key):
@@ -246,10 +246,9 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
             try:
                 if not filename.lower().endswith(".eml"):
                     raise ValueError("Choose an .eml file.")
-                key, created = queue.receive(upload.read(EMAIL_SIZE_LIMIT + 1))
+                key = queue.receive(upload.read(EMAIL_SIZE_LIMIT + 1))
                 results.append({"filename": filename, "id": key,
-                                "status": "queued" if created else "duplicate",
-                                "removed": not created and queue.message(key)["status"] == "removed"})
+                                "status": "queued"})
             except ValueError as exc:
                 results.append({"filename": filename, "status": "rejected", "error": str(exc)})
             except MessageError:
@@ -340,7 +339,7 @@ class SMTPInbox:
 
     async def handle_DATA(self, server, session, envelope):
         try:
-            key, _ = self.queue.receive(envelope.original_content)
+            key = self.queue.receive(envelope.original_content)
             self.worker.wake.set()
             return "250 Queued " + key
         except ValueError as exc:
