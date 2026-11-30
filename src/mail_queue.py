@@ -75,7 +75,20 @@ class MailQueue:
     def list_messages(self):
         with self.connect() as db:
             return [dict(row) for row in db.execute(
-                "SELECT id,sender,subject,received_at,status,progress,error FROM messages ORDER BY received_at DESC")]
+                "SELECT id,sender,subject,received_at,status,progress,error FROM messages "
+                "WHERE status <> 'removed' ORDER BY received_at DESC")]
+
+    def remove(self, key):
+        """Remove from the inbox and cancel queued work in the same transaction."""
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT status FROM messages WHERE id=?", (key,)).fetchone()
+            if not row:
+                raise KeyError("Message not found.")
+            if row["status"] == "processing":
+                raise ValueError("This email is processing. Remove it after the run finishes.")
+            db.execute("UPDATE jobs SET status='cancelled' WHERE message_id=? AND status='queued'", (key,))
+            db.execute("UPDATE messages SET status='removed',progress='Removed from inbox' WHERE id=?", (key,))
 
     def message(self, key):
         with self.connect() as db:

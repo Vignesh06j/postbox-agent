@@ -203,6 +203,22 @@ class WebTests(unittest.TestCase):
         reply = self.client.get("/api/overview").json["local_outbox"][0]
         self.assertTrue(reply["body"].endswith("\n\nKind regards,\nCaleb"))
 
+    def test_remove_message_requires_csrf_and_cancels_queued_work(self):
+        key = self.receive().json["id"]
+        path = f"/api/messages/{key}"
+        self.assertEqual(self.client.delete(path).status_code, 403)
+        self.assertEqual(self.client.delete(path, headers=self.headers).status_code, 204)
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.get("/api/messages").json["messages"], [])
+        self.assertFalse(self.worker.process_one())
+        self.assertEqual(self.queue.message(key)["status"], "removed")
+
+    def test_remove_does_not_interrupt_a_running_job(self):
+        key = self.receive().json["id"]
+        self.assertIsNotNone(self.queue.claim())
+        self.assertEqual(self.client.delete(f"/api/messages/{key}", headers=self.headers).status_code, 400)
+        self.assertEqual(self.queue.message(key)["status"], "processing")
+
     def test_bulk_upload_queues_twenty_independent_jobs_in_order(self):
         files = [(io.BytesIO(f"From: bulk@example.com\r\nSubject: Message {i}\r\n\r\nHello".encode()),
                   f"{i}.eml") for i in range(20)]

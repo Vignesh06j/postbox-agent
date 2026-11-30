@@ -173,7 +173,16 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
 
     @app.get("/api/messages/<key>")
     def message(key):
-        return jsonify(public_message(queue.message(key), detail=True))
+        row = queue.message(key)
+        if row["status"] == "removed":
+            abort(404, description="Message removed from inbox.")
+        return jsonify(public_message(row, detail=True))
+
+    @app.delete("/api/messages/<key>")
+    def remove_message(key):
+        authorize()
+        queue.remove(key)
+        return "", 204
 
     @app.post("/api/messages")
     def receive_message():
@@ -239,7 +248,8 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
                     raise ValueError("Choose an .eml file.")
                 key, created = queue.receive(upload.read(EMAIL_SIZE_LIMIT + 1))
                 results.append({"filename": filename, "id": key,
-                                "status": "queued" if created else "duplicate"})
+                                "status": "queued" if created else "duplicate",
+                                "removed": not created and queue.message(key)["status"] == "removed"})
             except ValueError as exc:
                 results.append({"filename": filename, "status": "rejected", "error": str(exc)})
             except MessageError:
