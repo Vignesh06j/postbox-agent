@@ -51,6 +51,14 @@ LANGSMITH_PROJECT=postbox-agent
 
 Restart Flask and process an email. In its detail view, select **Run traces → Open in LangSmith**. Initial runs, retries, and approval resumes have separate links. If the trace is still uploading, try again shortly. LangSmith access is governed by your workspace permissions, and traces can include email content and model inputs. See the [LangSmith setup guide](https://docs.langchain.com/langsmith/trace-with-langchain) and [Postbox troubleshooting](docs/web-inbox.md#troubleshooting).
 
+To generate a trace for a particular email without starting Flask, run this from the repository root after enabling tracing in `.env`:
+
+~~~powershell
+uv run --env-file .env python -m src.workflow run --email data/inbox/trace-meeting.eml --thread langsmith-test-008
+~~~
+
+Replace `--email` with the file you want to trace and choose a fresh `--thread` value for each new run. Open the configured LangSmith project and match the run's input `thread_id` to the value you passed. CLI runs use a separate workspace and appear in LangSmith rather than in the Postbox inbox.
+
 ## How the local workflow works
 
 ~~~text

@@ -143,6 +143,11 @@ retries, and approval resumes each receive their own link. LangSmith may need
 a moment to ingest the trace. Earlier runs without saved IDs still show local
 activity. Links require access to the LangSmith project.
 
+For a one-off trace of a specific `.eml` file, follow the
+[CLI trace example in the README](../README.md#optional-langsmith-links). The
+CLI can run without Flask and records the trace in the configured LangSmith
+project.
+
 Set `LANGSMITH_PROJECT=postbox-agent` or a project you can access. If your key
 needs a workspace selector or your account uses a non-default API region,
 configure `LANGSMITH_WORKSPACE_ID` or `LANGSMITH_ENDPOINT` as described in the
