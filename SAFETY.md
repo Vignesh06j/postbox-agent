@@ -2,6 +2,14 @@
 
 ## Local web inbox
 
+Clean requests can automatically book available slots within 09:00–17:00 in
+the owner's timezone (Asia/Kolkata by default), queue local replies, and file
+follow-ups. The security tool runs behind LangChain tool middleware on the
+LangGraph path. The middleware scopes assessment to the selected message and
+withholds actionable text on blocked routes. Suspicious mixed messages and
+security warnings cannot use the automatic approval path. Availability is
+checked again at commit, and outgoing drafts remain in the local outbox.
+
 The header Stop agent control persists `runtime/web/agent.paused`. While paused,
 the worker claims no new jobs. A callback guard halts an active graph at its next
 chain boundary and requeues its job for checkpoint resume. An already running
