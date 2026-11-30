@@ -21,6 +21,7 @@ async function refresh() {
 function renderMessage(m){
   const root=$('detail');root.replaceChildren(el('h2',m.subject),el('div',m.sender+' · '+new Date(m.received_at).toLocaleString(),'from'));
   root.append(badge(m.status));
+  if (m.state?.decision?.priority === 'high') root.append(el('span', 'High priority', 'badge review'));
   const text=m.parts.filter(p=>p.type==='text/plain').map(p=>p.text).join('\n');
   root.append(el('div',text||'This email has no plain-text alternative. Its source is available below.','body-text'));
   const raw=el('details');raw.append(el('summary','View MIME source (HTML is never rendered)'),el('pre',m.parts.map(p=>p.type+'\n'+p.text).join('\n\n')));root.append(raw);
@@ -41,10 +42,56 @@ async function takeAction(id,path,body,button){button.disabled=true;try{await ap
 async function renderOverview(){const d=await api('/api/overview');for(const [id,items,format] of [['outbox',d.local_outbox,e=>'To: '+e.to+'\n'+e.subject+'\n'+e.body],['followups',d.followups,e=>e.subject+'\nDue: '+e.due]]){const box=$(id);box.replaceChildren();if(!items.length)box.append(el('p','Nothing here yet.','hint'));for(const item of items)box.append(el('div',format(item),'overview-item'));}}
 $('new-mail').onclick=()=>{$('form-error').textContent='';$('receive-dialog').showModal();};$('close-dialog').onclick=()=>$('receive-dialog').close();
 $('receive-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));const r=await api('/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});$('receive-dialog').close();e.target.reset();choose(r.id);}catch(err){$('form-error').textContent=err.message;}finally{button.disabled=false;}};
-$('email-file').onchange=async e=>{if(!e.target.files.length)return;const body=new FormData();body.append('email',e.target.files[0]);try{const r=await api('/api/messages',{method:'POST',body});$('receive-dialog').close();choose(r.id);}catch(err){$('form-error').textContent=err.message;}e.target.value='';};
+$('email-file').onchange = async event => {
+  const input = event.currentTarget;
+  const files = Array.from(input.files);
+  if (!files.length) return;
+  const summary = $('upload-summary');
+  const results = $('upload-results');
+  results.replaceChildren();
+  results.hidden = true;
+  $('form-error').textContent = '';
+  if (files.length > 20) {
+    summary.textContent = 'Choose up to 20 .eml files at a time.';
+    input.value = '';
+    return;
+  }
+  const body = new FormData();
+  for (const file of files) body.append('email', file);
+  input.disabled = true;
+  summary.textContent = 'Uploading ' + files.length + ' file(s)…';
+  try {
+    const response = await api('/api/messages/bulk', {method: 'POST', body});
+    const totals = {queued: 0, duplicate: 0, rejected: 0};
+    for (const result of response.results) {
+      totals[result.status]++;
+      const status = {queued: 'Queued', duplicate: 'Already imported', rejected: result.error}[result.status];
+      const item = el('li', result.filename + ' — ' + status);
+      if (result.id) {
+        const open = el('button', 'View email', 'quiet');
+        open.type = 'button';
+        open.onclick = () => {
+          $('receive-dialog').close();
+          changeView('inbox');
+          choose(result.id);
+        };
+        item.append(' ', open);
+      }
+      results.append(item);
+    }
+    results.hidden = false;
+    summary.textContent = totals.queued + ' queued · ' + totals.duplicate + ' duplicates · ' + totals.rejected + ' rejected';
+    refresh();
+  } catch (error) {
+    summary.textContent = error.message;
+  } finally {
+    input.disabled = false;
+    input.value = '';
+  }
+};
 function changeView(name){
   view=name;
-  const titles={inbox:'Inbox',calendar:'Calendar',replies:'Replies & follow-ups',settings:'Settings'};
+  const titles={inbox:'Inbox',calendar:'Calendar',replies:'Replies & follow-ups',settings:'Settings',profile:'Profile'};
   document.querySelector('header h1').textContent=titles[name];
   document.querySelector('header .eyebrow').textContent='Workspace / '+titles[name];
   for(const key of Object.keys(titles)){
@@ -52,11 +99,46 @@ function changeView(name){
     $(key+'-tab').classList.toggle('active',key===name);
     $(key+'-tab').setAttribute('aria-pressed',String(key===name));
   }
+  if(name==='profile')loadProfile();
   if(name==='settings' && window.loadCalendarSettings)window.loadCalendarSettings();
   refresh();
 }
-for(const name of ['inbox','calendar','replies','settings'])$(name+'-tab').onclick=()=>changeView(name);
+for(const name of ['inbox','calendar','replies','settings','profile'])$(name+'-tab').onclick=()=>changeView(name);
 $('sign-out').onclick=async()=>{try{await api('/api/signout',{method:'POST'});window.location.assign('/');}catch(e){$('connection').textContent=e.message;}};
 refresh();setInterval(refresh,2000);
 
 $('agent-toggle').onclick=async()=>{const b=$('agent-toggle');b.disabled=true;try{await api('/api/agent/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!agentEnabled})});await refresh();}catch(e){$('connection').textContent=e.message;}finally{b.disabled=false;}};
+
+
+async function loadProfile() {
+  const form = $('profile-form');
+  const save = form.querySelector('button[type="submit"]');
+  save.disabled = true;
+  try {
+    const profile = await api('/api/profile');
+    for (const field of ['name', 'email', 'closing', 'about_me']) form.elements.namedItem(field).value = profile[field];
+    $('profile-feedback').textContent = '';
+    save.disabled = false;
+  } catch (error) {
+    $('profile-feedback').textContent = error.message;
+  }
+}
+
+$('profile-form').onsubmit = async event => {
+  event.preventDefault();
+  const fields = new FormData(event.currentTarget);
+  const button = event.submitter;
+  button.disabled = true;
+  try {
+    await api('/api/profile', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name: fields.get('name'), closing: fields.get('closing'), about_me: fields.get('about_me')}),
+    });
+    $('profile-feedback').textContent = 'Profile saved.';
+  } catch (error) {
+    $('profile-feedback').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};

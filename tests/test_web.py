@@ -37,10 +37,16 @@ class WebTests(unittest.TestCase):
             self.models.append(model)
             return open_workflow(workspace, model)
 
-        self.app = create_app({"TESTING": True, "SECRET_KEY": "test-session-secret",
+        self.app = create_app({"TESTING": True, "AUTO_ACTIONS": False, "SECRET_KEY": "test-session-secret",
             "MAIL_ROOT": self.root / "mail", "CALENDAR_PATH": str(calendar),
             "INGEST_TOKEN": "test-ingest-token", "INBOX_ADDRESS": "agent@postbox.test"}, workflow_factory=factory)
         self.client = self.app.test_client()
+        self.credentials = {"email": "owner@example.com", "password": "a-local-test-password"}
+        self.client.get("/")
+        with self.client.session_transaction() as session:
+            setup_csrf = session["csrf"]
+        response = self.client.post("/register", data={**self.credentials, "name": "Workspace Owner", "csrf": setup_csrf})
+        self.assertEqual(response.status_code, 302)
         self.csrf = self.client.get("/api/session").json["csrf_token"]
         self.headers = {"X-CSRF-Token": self.csrf}
         self.queue = self.app.extensions["mail_queue"]
@@ -182,22 +188,72 @@ class WebTests(unittest.TestCase):
         self.assertTrue(self.worker.process_one())
         self.assertEqual(self.queue.message(key)['status'], 'awaiting_review')
 
+    def test_profile_closing_persists_and_is_applied_to_new_local_reply(self):
+        anonymous = self.app.test_client()
+        self.assertEqual(anonymous.get("/api/profile").status_code, 403)
+        profile = {"name": "Caleb", "closing": "Kind regards",
+                   "about_me": "I coordinate demos with Mira (mira@example.com)."}
+        self.assertEqual(self.client.post("/api/profile", json=profile).status_code, 403)
+        self.assertEqual(self.client.post("/api/profile", json=profile, headers=self.headers).status_code, 200)
+        self.assertEqual(self.client.get("/api/profile").json, {**profile, "email": self.credentials["email"]})
+        key = self.receive().json["id"]
+        self.worker.process_one()
+        self.assertEqual(self.queue.message(key)["state"]["decision"]["priority"], "high")
+        self.client.post(f"/api/messages/{key}/decision", json={"decision":"approve"}, headers=self.headers)
+        self.worker.process_one()
+        reply = self.client.get("/api/overview").json["local_outbox"][0]
+        self.assertTrue(reply["body"].endswith("\n\nKind regards,\nCaleb"))
+        with self.queue.connect() as db:
+            stored = db.execute("SELECT password_hash FROM owner_account").fetchone()[0]
+        self.assertTrue(stored.startswith("scrypt:"))
+        self.assertNotIn(self.credentials["password"], stored)
+
+    def test_bulk_upload_queues_twenty_independent_jobs_in_order(self):
+        files = [(io.BytesIO(f"From: bulk@example.com\r\nSubject: Message {i}\r\n\r\nHello".encode()),
+                  f"{i}.eml") for i in range(20)]
+        response = self.client.post("/api/messages/bulk", data={"email": files}, headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        results = response.json["results"]
+        self.assertEqual(len({item["id"] for item in results}), 20)
+        self.assertTrue(all(item["status"] == "queued" for item in results))
+        self.assertEqual(self.models, [])
+        jobs = []
+        with self.queue.connect() as db:
+            jobs = [row["message_id"] for row in db.execute("SELECT message_id FROM jobs ORDER BY id")]
+        self.assertEqual(jobs, [item["id"] for item in results])
+
+    def test_bulk_upload_reports_duplicate_and_invalid_files_without_losing_valid_mail(self):
+        raw = b"From: bulk@example.com\r\nSubject: Duplicate\r\n\r\nHello"
+        files = [(io.BytesIO(raw), "one.eml"), (io.BytesIO(raw), "two.eml"),
+                 (io.BytesIO(b"Missing sender"), "bad.eml"),
+                 (io.BytesIO(b"x" * 256_001), "large.eml")]
+        response = self.client.post("/api/messages/bulk", data={"email": files}, headers=self.headers)
+        results = response.json["results"]
+        self.assertEqual([item["status"] for item in results], ["queued", "duplicate", "rejected", "rejected"])
+        self.assertEqual(results[0]["id"], results[1]["id"])
+        self.assertEqual(len(self.queue.list_messages()), 1)
+        self.assertEqual(self.app.test_client().post("/api/messages/bulk").status_code, 403)
+
     def test_signout_ends_browser_access_without_pausing_agent(self):
         self.assertEqual(self.client.post('/api/signout').status_code, 403)
+        token = self.client.get_cookie("postbox_auth").value
         self.assertEqual(self.client.post('/api/signout', headers=self.headers).status_code, 200)
+        replay = self.app.test_client()
+        replay.set_cookie("postbox_auth", token)
+        self.assertEqual(replay.get('/api/messages').status_code, 403)
         self.assertEqual(self.client.get('/api/messages').status_code, 403)
         self.assertEqual(self.client.get('/api/settings').status_code, 403)
         self.assertEqual(self.client.post('/api/agent/control', json={'enabled':False}, headers=self.headers).status_code, 403)
         self.assertFalse(self.worker.paused)
         page = self.client.get('/')
-        self.assertIn(b"You're signed out", page.data)
+        self.assertIn(b"Sign in to Postbox", page.data)
         self.assertNotIn(b'id="messages"', page.data)
         with self.client.session_transaction() as session:
             new_csrf = session['csrf']
         self.assertNotEqual(new_csrf, self.csrf)
         delivery = self.client.post('/api/messages', data=b'From: sender@example.com\r\nSubject: test\r\n\r\nHello', content_type='message/rfc822', headers={'Authorization':'Bearer test-ingest-token'})
         self.assertEqual(delivery.status_code, 202)
-        self.assertEqual(self.client.post('/signin',data={'csrf':new_csrf}).status_code,302)
+        self.assertEqual(self.client.post('/signin',data={**self.credentials, 'csrf':new_csrf}).status_code,302)
         self.assertEqual(self.client.get('/api/messages').status_code,200)
 
     def test_kill_switch_interrupts_between_graph_nodes_and_resumes_checkpoint(self):

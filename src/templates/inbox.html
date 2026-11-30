@@ -1,39 +1,57 @@
+{% from "icons.html" import icon %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf }}">
   <title>Postbox — Local inbox</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='postbox.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='inbox.css') }}">
   <script src="{{ url_for('static', filename='inbox.js') }}" defer></script>
   <script src="{{ url_for('static', filename='calendar.js') }}" defer></script>
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">p</span><span class="brand-name">Postbox</span><i>Local</i></a>
+    <a class="brand" href="/"><img class="brand-mark" src="{{ url_for('static', filename='postbox.svg') }}" alt=""><span class="brand-name">Postbox</span><i>Local</i></a>
     <p class="eyebrow">Workspace</p>
-    <button class="nav active" id="inbox-tab" aria-pressed="true"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Inbox <span id="mail-count">0</span></button>
-    <button class="nav" id="calendar-tab" aria-pressed="false"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Calendar</button>
-    <button class="nav" id="replies-tab" aria-pressed="false"><span class="nav-symbol" aria-hidden="true">↗</span>Replies & follow-ups</button>
-    <button class="nav" id="settings-tab" aria-pressed="false"><span class="nav-symbol" aria-hidden="true">⚙</span>Settings</button>
-    <div class="sidebar-bottom"><span class="signal"></span> Local agent workspace<br><small>{{ address }}</small><button class="nav signout" id="sign-out"><span aria-hidden="true">↪</span>Sign out</button></div>
+    <button class="nav active" id="inbox-tab" aria-pressed="true">{{ icon("inbox", "nav-icon") }}Inbox <span id="mail-count">0</span></button>
+    <button class="nav" id="calendar-tab" aria-pressed="false">{{ icon("calendar", "nav-icon") }}Calendar</button>
+    <button class="nav" id="replies-tab" aria-pressed="false">{{ icon("reply", "nav-icon") }}Replies & follow-ups</button>
+    <button class="nav" id="settings-tab" aria-pressed="false">{{ icon("settings", "nav-icon") }}Settings</button>
+    <button class="nav" id="profile-tab" aria-pressed="false">{{ icon("profile", "nav-icon") }}Profile</button>
+    <div class="sidebar-bottom"><span class="signal"></span> Local agent workspace<br><small>{{ address }}</small><button class="nav signout" id="sign-out">{{ icon("sign-out", "nav-icon") }}Sign out</button></div>
   </aside>
   <main>
     <header>
       <div><p class="eyebrow">Workspace / Mail</p><h1>Inbox</h1></div>
-      <div class="header-actions"><button class="quiet" id="agent-toggle" disabled>Checking agent…</button><button class="primary" id="new-mail">Receive an email <span>＋</span></button></div>
+      <div class="header-actions"><button class="quiet" id="agent-toggle" disabled>Checking agent…</button><button class="primary" id="new-mail">Receive an email <span>{{ icon("plus") }}</span></button></div>
     </header>
     <div class="notice">New arrivals start the agent automatically. Booking and replies stay in your local workspace.</div>
     <p id="agent-state" class="hint" role="status"></p>
     <section class="mail-layout" id="inbox-view">
       <div class="mail-list"><div class="list-heading">All messages <span id="list-status">Live</span></div><div id="messages"></div></div>
-      <article id="detail" class="detail"><div class="empty"><div class="empty-icon">↗</div><h2>No conversation selected</h2><p>Choose a message to view its conversation and agent activity.</p></div></article>
+      <article id="detail" class="detail"><div class="empty"><div class="empty-icon">{{ icon("inbox") }}</div><h2>No conversation selected</h2><p>Choose a message to view its conversation and agent activity.</p></div></article>
     </section>
     <section id="calendar-view" hidden>
-      <div class="calendar-scroll"><div class="calendar-shell"><div class="calendar-picker"><div class="calendar-picker-heading"><select id="calendar-month" aria-label="Month"></select><input id="calendar-year" type="number" min="1900" max="2200" step="1" aria-label="Year"></div><div class="calendar-controls"><button class="quiet" id="calendar-prev" aria-label="Previous month">←</button><button class="quiet" id="calendar-today">Today</button><button class="quiet" id="calendar-next" aria-label="Next month">→</button><select id="calendar-mode" aria-label="Calendar view"><option value="month">Month</option><option value="schedule">Schedule</option></select></div><div id="calendar-grid" class="calendar-grid" aria-label="Month calendar"></div></div><aside class="calendar-agenda"><h3 id="agenda-date">Selected day</h3><p id="calendar-zone" class="hint"></p><div id="agenda-events"></div></aside></div></div>
+      <div class="calendar-scroll"><div class="calendar-shell"><div class="calendar-picker"><div class="calendar-picker-heading"><select id="calendar-month" aria-label="Month"></select><input id="calendar-year" type="number" min="1900" max="2200" step="1" aria-label="Year"></div><div class="calendar-controls"><button class="quiet" id="calendar-prev" aria-label="Previous month">{{ icon("previous") }}</button><button class="quiet" id="calendar-today">Today</button><button class="quiet" id="calendar-next" aria-label="Next month">{{ icon("next") }}</button><select id="calendar-mode" aria-label="Calendar view"><option value="month">Month</option><option value="schedule">Schedule</option></select></div><div id="calendar-grid" class="calendar-grid" aria-label="Month calendar"></div></div><aside class="calendar-agenda"><h3 id="agenda-date">Selected day</h3><p id="calendar-zone" class="hint"></p><div id="agenda-events"></div></aside></div></div>
       <p class="hint">Calendar times follow the selected IANA timezone. UTC instants stay the same when you change zones.</p>
       </section>
     <section id="replies-view" hidden><p class="section-description">Local reply drafts and pending follow-ups from your agents.</p><div class="overview-grid"><article class="card"><h2>Reply outbox</h2><div id="outbox"></div></article><article class="card"><h2>Follow-ups</h2><div id="followups"></div></article></div></section>
+    <section id="profile-view" class="settings-page" hidden>
+      <div class="card">
+        <h2>Reply preferences</h2>
+        <p class="section-description">Choose how the agent signs new local reply drafts.</p>
+        <form id="profile-form">
+          <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
+          <label>Account email<input name="email" type="email" readonly></label>
+          <label>Reply closing<select name="closing">{% for closing in closings %}<option value="{{ closing }}">{{ "No closing" if closing == "None" else closing }}</option>{% endfor %}</select></label>
+          <label>About me<textarea name="about_me" rows="5" maxlength="2000" placeholder="My role, current projects, and people I work closely with…"></textarea></label>
+          <p class="hint">Include email addresses for people whose messages you want prioritized. This context is shared with the active model provider when it classifies mail.</p>
+          <button class="primary" type="submit" disabled>{{ icon("save") }} Save profile</button>
+          <p id="profile-feedback" class="hint" role="status"></p>
+        </form>
+      </div>
+    </section>
     <section id="settings-view" class="settings-page" hidden><div class="card"><h2>Calendar & scheduling</h2><p class="section-description">Timezone, display preferences, and the scheduling defaults for your agents.</p>    <form id="settings-form">
       <div class="timezone-picker"><label for="settings-timezone">IANA timezone<select name="timezone" id="settings-timezone" required aria-describedby="timezone-results"><option value="">Loading timezones…</option></select></label><p id="timezone-results" class="hint" role="status" aria-live="polite"></p></div>
       <p class="hint">Offsets are calculated for each event date, including daylight saving changes. For example: Asia/Kolkata, Europe/London, America/New_York, or UTC.</p>
@@ -41,22 +59,24 @@
       <label>Time display<select name="time_format"><option value="24">24 hour</option><option value="12">12 hour</option></select></label>
       <div class="settings-hours"><label>Afternoon starts<input name="afternoon_start" type="time" required></label><label>Afternoon ends<input name="afternoon_end" type="time" required></label></div>
       <p class="hint">Afternoon hours guide new email requests that ask for an afternoon slot. Existing bookings and paused proposals keep their saved times; these settings do not impose general working-hour limits.</p>
-      <button class="primary" type="submit">Save settings</button><p id="settings-feedback" role="status" class="error"></p>
+      <button class="primary" type="submit">{{ icon("save") }} Save settings</button><p id="settings-feedback" role="status" class="error"></p>
     </form>
 </div></section>
     <p id="connection" role="status"></p>
   </main>
   <dialog id="receive-dialog" aria-labelledby="receive-title">
-    <div class="dialog-heading"><div><p class="eyebrow">DELIVER TO YOUR LOCAL INBOX</p><h2 id="receive-title">Receive an email</h2></div><button id="close-dialog" class="quiet" aria-label="Close">×</button></div>
+    <div class="dialog-heading"><div><p class="eyebrow">DELIVER TO YOUR LOCAL INBOX</p><h2 id="receive-title">Receive an email</h2></div><button id="close-dialog" class="quiet" aria-label="Close">{{ icon("close") }}</button></div>
     <form id="receive-form">
       <label>From<input type="email" name="sender" required placeholder="mira@example.com"></label>
       <label>Subject<input name="subject" required placeholder="A time to catch up"></label>
       <label>Message<textarea name="body" rows="6" required placeholder="Could we meet on December 1, 2026, from 14:00 to 14:30 at UTC+05:30?"></textarea></label>
       <details><summary>Add an HTML alternative</summary><textarea name="html" rows="4" placeholder="Optional raw HTML. It is inspected as data."></textarea></details>
       <p class="hint">This creates an incoming message, not an outgoing email.</p>
-      <button type="submit" class="primary">Deliver & start agent →</button>
+      <button type="submit" class="primary">Deliver & start agent {{ icon("send") }}</button>
     </form>
-    <div class="upload"><span>Already have an email file?</span><label class="file-button">Import .eml<input type="file" id="email-file" accept=".eml,message/rfc822"></label></div>
+    <div class="upload"><span>Import up to 20 .eml files at once.</span><label class="file-button">{{ icon("upload") }} Choose .eml files<input type="file" id="email-file" accept=".eml,message/rfc822" multiple></label></div>
+    <p id="upload-summary" class="hint" role="status"></p>
+    <ul id="upload-results" class="hint" hidden></ul>
     <p id="form-error" class="error" role="alert"></p>
   </dialog>
 </body>
