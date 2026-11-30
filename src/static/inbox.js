@@ -1,10 +1,11 @@
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
 const $ = id => document.getElementById(id);
 let selected = null, currentSignature = '', view = 'inbox', agentEnabled = true;
+const emptyDetail = $('detail').firstElementChild.cloneNode(true);
 const labels = {queued:'Queued',processing:'Processing',awaiting_review:'Approval needed',completed_local:'Handled',filed_newsletter:'Filed',quarantined:'Quarantined',needs_human:'Needs clarification',failed:'Failed',already_processed:'Already handled',reminder_acknowledged_local:'Reminder acknowledged',conflict_at_commit:'Slot changed',rejected:'Rejected'};
 function el(tag, text, cls) { const e=document.createElement(tag); if(text!==undefined)e.textContent=text; if(cls)e.className=cls; return e; }
 function badge(status) { return el('span',labels[status]||status,'badge '+(status==='awaiting_review'?'review':['failed','needs_human','conflict_at_commit'].includes(status)?'error':'')); }
-async function api(url, options={}) { const r=await fetch(url,{...options,headers:{'X-CSRF-Token':csrf,...options.headers}}); const data=await r.json(); if(!r.ok)throw new Error(data.error||'Request failed'); return data; }
+async function api(url, options={}) { const r=await fetch(url,{...options,headers:{'X-CSRF-Token':csrf,...options.headers}}); if(r.status===204)return; const data=await r.json(); if(!r.ok)throw new Error(data.error||'Request failed'); return data; }
 function choose(id) { selected=id; currentSignature=''; refresh(); }
 async function refresh() {
   try {
@@ -13,13 +14,32 @@ async function refresh() {
     $('messages').replaceChildren();
     if(!messages.length)$('messages').append(el('p','Your next arrival starts here.','blank-list'));
     for(const m of messages){const b=el('button',undefined,'message'+(m.id===selected?' selected':''));b.append(el('div',m.sender,'sender'),el('div',m.subject,'subject'));const meta=el('div',undefined,'meta');meta.append(badge(m.status),el('span',new Date(m.received_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));b.append(meta);b.onclick=()=>choose(m.id);$('messages').append(b);}
-    if(selected && view==='inbox'){const m=await api('/api/messages/'+selected);const sig=JSON.stringify(m);if(sig!==currentSignature){currentSignature=sig;renderMessage(m);}}
+    if(selected && view==='inbox' && messages.some(message=>message.id===selected)){const id=selected;const m=await api('/api/messages/'+id);if(selected!==id)return;const sig=JSON.stringify(m);if(sig!==currentSignature){currentSignature=sig;renderMessage(m);}}
     if(view==='replies')await renderOverview();if(view==='calendar' && window.refreshCalendar)await window.refreshCalendar();
     $('connection').textContent='Updated '+new Date().toLocaleTimeString()+'. Replies remain in the local outbox.';
   }catch(e){$('connection').textContent=e.message;}
 }
 function renderMessage(m){
   const root=$('detail');root.replaceChildren(el('h2',m.subject),el('div',m.sender+' · '+new Date(m.received_at).toLocaleString(),'from'));
+  const remove = el('button', 'Remove from inbox', 'quiet');
+  remove.type = 'button';
+  remove.disabled = m.status === 'processing';
+  remove.onclick = async () => {
+    remove.disabled = true;
+    try {
+      await api('/api/messages/' + m.id, {method: 'DELETE'});
+      if (selected === m.id) {
+        selected = null;
+        currentSignature = '';
+        root.replaceChildren(emptyDetail.cloneNode(true));
+      }
+      await refresh();
+    } catch (error) {
+      $('connection').textContent = error.message;
+      remove.disabled = false;
+    }
+  };
+  root.append(remove);
   root.append(badge(m.status));
   if (m.state?.decision?.priority === 'high') root.append(el('span', 'High priority', 'badge review'));
   const text=m.parts.filter(p=>p.type==='text/plain').map(p=>p.text).join('\n');
@@ -67,7 +87,7 @@ $('email-file').onchange = async event => {
       totals[result.status]++;
       const status = {queued: 'Queued', duplicate: 'Already imported', rejected: result.error}[result.status];
       const item = el('li', result.filename + ' — ' + status);
-      if (result.id) {
+      if (result.id && !result.removed) {
         const open = el('button', 'View email', 'quiet');
         open.type = 'button';
         open.onclick = () => {
