@@ -41,7 +41,7 @@
     const agenda=byId('agenda-events');agenda.replaceChildren();const entries=eventsFor(selected);
     if(!entries.length)agenda.append(node('p','No events scheduled.','hint'));
     for (const event of entries) {
-      const row = node('button', undefined, 'agenda-event');
+      const row = node('button', undefined, 'agenda-event ' + event.source);
       row.type = 'button';
       row.setAttribute('aria-haspopup', 'dialog');
       row.append(node('span', event.title, 'agenda-event-title'),

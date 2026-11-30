@@ -228,3 +228,80 @@ dialog {
   .settings-hours { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .calendar-picker, .calendar-agenda { padding: 12px; }
 }
+
+/* Workspace palette. These rules change surfaces, contrast, and event colors only. */
+:root {
+  --workspace: #eaf0f8;
+  --background: #f8fafd;
+  --card: #f7f9fd;
+  --foreground: #172940;
+  --muted: #e8eff8;
+  --muted-foreground: #405675;
+  --border: #d1ddec;
+  --input: #bdcde1;
+  --primary: #225690;
+  --accent: #e0ebfa;
+  --ring: #4879af;
+  --sidebar: #15283f;
+}
+
+body, .signed-out-page {
+  background: linear-gradient(135deg, #f1f5fb, #e8eff8 55%, #dce8f6);
+}
+.sidebar {
+  background: linear-gradient(155deg, #203b57, var(--sidebar) 55%, #101e31);
+  color: #eef5ff;
+  box-shadow: inset -1px 0 #9cbad633;
+}
+.sidebar .nav, .sidebar-bottom .signout { color: #dbe8f7; }
+.sidebar .nav:hover, .sidebar-bottom .signout:hover {
+  background: #304d6a;
+  color: #fff;
+}
+.sidebar .nav.active { background: #d2e3f7; color: #142e4b; }
+.sidebar .eyebrow, .sidebar-bottom, .sidebar-bottom small { color: #b8cce3; }
+.sidebar .brand i { color: #dbe8f7; border-color: #6583a0; background: #28435f; }
+.nav #mail-count { background: #e4effa; color: #193653; border-color: #b5cce5; }
+
+.mail-layout, .card, .calendar-shell, dialog {
+  box-shadow: 0 1px 2px #18355314, 0 0 0 1px #9ab1ca40;
+}
+.mail-list, .list-heading, .calendar-picker { background: #edf3fb; }
+.detail, .calendar-agenda { background: var(--card); }
+.calendar-picker-heading select, .calendar-agenda h3 { color: var(--foreground); }
+.calendar-weekday, .calendar-day.outside { color: var(--muted-foreground); }
+input::placeholder, textarea::placeholder { color: #526984; }
+
+.agenda-event, .schedule-event {
+  background: #e4edf8;
+  border-color: #a4bbd6;
+  color: #1c385a;
+}
+.agenda-event.agent, .schedule-event.agent {
+  background: #dceafc;
+  border-color: #6f99cc;
+  color: #173c6b;
+}
+.agenda-event:hover, .schedule-event:hover { background: #d2e4fa; }
+.agenda-event-time {
+  background: #ccdaec;
+  color: #193653;
+  box-shadow: 0 0 0 1px #aec3db;
+}
+.agenda-event.agent .agenda-event-time {
+  background: #bcd6f6;
+  color: #143b6b;
+  box-shadow: 0 0 0 1px #91b5df;
+}
+
+/* Shared icon sizing preserves the existing control placement. */
+.ui-icon { display: inline-block; width: 16px; height: 16px; vertical-align: middle; }
+.nav-icon { flex: 0 0 16px; }
+.empty-icon .ui-icon { width: 24px; height: 24px; }
+img.brand-mark { display: block; flex-shrink: 0; }
+.quiet.kill:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.nav.active #mail-count {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
