@@ -126,6 +126,9 @@ def inspect_email(email: dict, trusted_domains: list[str]) -> dict:
             "warnings": warnings, "blocked": False, "invite_issues": issues, "invites": invites}
 
 
+INSPECTION_INPUT_LIMIT = 6000
+
+
 def assess_email(email: dict, trusted_domains: list[str], model=None) -> dict:
     """Ask an isolated LLM to inspect complete MIME data; fail to human handling."""
     inspected = inspect_email(email, trusted_domains)
@@ -142,7 +145,7 @@ def assess_email(email: dict, trusted_domains: list[str], model=None) -> dict:
     assessment = None
     for attempt in range(2):
         try:
-            if len(payload) > 6000:
+            if len(payload) > INSPECTION_INPUT_LIMIT:
                 raise ValueError("Complete email exceeds inspection input budget; no content was silently truncated.")
             if model is None:
                 from src.agent import create_model
@@ -197,7 +200,7 @@ def assess_email(email: dict, trusted_domains: list[str], model=None) -> dict:
             attempts.append({"attempt": attempt + 1, "status": "invalid", "error": str(exc)[:1000]})
             assessment = EmailAssessment(verdict="uncertain", part_reviews=[], findings=[], legitimate_request="",
                 recommended_route="human_review")
-            if len(payload) > 6000:
+            if len(payload) > INSPECTION_INPUT_LIMIT:
                 break
     inspected["inspection_attempts"] = attempts
     if attempts[-1]["status"] == "invalid":

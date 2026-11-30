@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from src.agent import create_model
 from src.clock_mcp import get_today
+from src.mail_triage import large_promotion
 from src.calendar_agent import LocalCalendar, interval, parse_time
 from src.security_tools import inspect_with_guardrail
 from src.inbox_agent import LocalInbox
@@ -555,6 +556,20 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
             update = {}
             if phase == "start":
                 update = {"phase": "intake", "next_agent": "inbox_agent"}
+                path = Path(state["email_path"])
+                promotion = large_promotion(path)
+                about_me = state.get("reply_profile", {}).get("about_me", "").casefold()
+                if promotion and promotion["sender"] not in about_me:
+                    update = {
+                        **file_newsletter(state), "is_meeting": False, "reply_required": False,
+                        "email": {"file": path.name},
+                        "inspection": {"warnings": []},
+                        "decision": InboxDecision(
+                            intent="newsletter", priority="low",
+                            summary="Large promotional email filed without model inspection.",
+                        ).model_dump(),
+                        "audit": [{"node": "file_large_promotion", **promotion}],
+                    }
             elif phase == "classified":
                 intent = state["decision"]["intent"]
                 if intent == "human":

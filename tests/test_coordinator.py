@@ -101,6 +101,19 @@ class CoordinatorTests(unittest.TestCase):
             self.assertFalse(any(entry["node"] == "calendar_agent" for entry in result["audit"]))
             self.assertEqual(store.bookings(), [])
 
+    def test_large_bulk_promotion_is_filed_without_inference(self):
+        self.email.write_text("From: deals@example.com\nSubject: Clearance sale\n"
+                              "List-Id: Store deals <deals.example.com>\n"
+                              "List-Unsubscribe: <https://example.com/unsubscribe>\n\n"
+                              + "Promotional content. " * 500, encoding="utf-8")
+        model = StructuredModel(AssertionError("Promotion must not go to the model"))
+        with open_workflow(self.workspace, model) as (graph, store):
+            result = graph.invoke(self.inputs, self.cfg)
+            self.assertEqual(result["status"], "filed_newsletter")
+            self.assertTrue(any(entry["node"] == "file_large_promotion" for entry in result["audit"]))
+            self.assertEqual(model.calls, [])
+            self.assertEqual(store.digest()["local_outbox"], [])
+
     def test_nonmeeting_reply_skips_calendar(self):
         decision = {"intent": "reply", "summary": "Acknowledgement requested", "priority": "normal", "reply_body": "Thanks."}
         with open_workflow(self.workspace, StructuredModel(decision)) as (graph, store):
