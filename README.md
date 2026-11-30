@@ -156,7 +156,24 @@ Tests cover email intake, queue recovery, calendar routing, timezone handling, a
 
 ## Contributors
 
-Thanks to everyone who has helped build Postbox. See the [contributors on GitHub](https://github.com/calebjubal/postbox-agent/graphs/contributors).
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/calebjubal">
+        <img src="https://avatars.githubusercontent.com/u/85286527?v=4&amp;s=128" width="72" height="72" alt="calebjubal's GitHub avatar" /><br />
+        <strong>calebjubal</strong>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Vignesh06j">
+        <img src="https://avatars.githubusercontent.com/u/342167472?v=4&amp;s=128" width="72" height="72" alt="Vignesh06j's GitHub avatar" /><br />
+        <strong>Vignesh06j</strong>
+      </a>
+    </td>
+  </tr>
+</table>
+
+[View contribution history](https://github.com/calebjubal/postbox-agent/graphs/contributors)
 
 ## Star history
 
