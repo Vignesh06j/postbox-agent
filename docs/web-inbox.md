@@ -110,6 +110,21 @@ listed in the profile marks a clean message high priority, without changing queu
 order or bypassing security and calendar checks. The active model provider
 receives this context for classification.
 
+## Fixed scheduling clock
+
+New web and CLI runs treat November 20, 2026 at noon in the owner's IANA
+timezone as the scheduling reference. The clock changes relative-date
+resolution and scheduling comparisons. Delivery timestamps and the dashboard's
+Today marker still use the actual clock. An explicit CLI `--reference-time`
+overrides the fixed time, and existing checkpoints retain the reference they saved.
+
+The agent uses the same clock implementation exposed by the read-only
+`get_today` MCP tool. An MCP client can launch the stdio server with
+`uv run python -m src.clock_mcp` from the repository root.
+The `validate_calendar_clock` node runs before the availability check on new
+meeting requests. It records the effective time and its source in the audit
+and rejects exact slots that have already started relative to that clock.
+
 ## Validation
 
 `uv run python -m unittest discover -s tests -v` covers actual graph execution with

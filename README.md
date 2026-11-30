@@ -119,6 +119,7 @@ The web workspace holds raw emails, queue entries, the owner account, profile pr
 | SQLite and Python `sqlite3` | Durable mail queue, account and profile storage, and local action records | [SQLite](https://www.sqlite.org/docs.html), [Python sqlite3](https://docs.python.org/3/library/sqlite3.html) |
 | Python `zoneinfo` and `tzdata` | IANA timezone conversion, including daylight saving changes | [zoneinfo and its data sources](https://docs.python.org/3/library/zoneinfo.html) |
 | LangSmith | Optional workflow tracing | [LangSmith](https://docs.langchain.com/langsmith/home) |
+| MCP Python SDK | Read-only fixed scheduling clock | [MCP server guide](https://modelcontextprotocol.io/docs/develop/build-server) |
 | Python `unittest` | Regression tests | [unittest](https://docs.python.org/3/library/unittest.html) |
 
 ### Agent tool inventory
