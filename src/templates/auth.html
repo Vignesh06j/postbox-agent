@@ -4,23 +4,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Postbox — {{ "Create profile" if setup else "Sign in" }}</title>
+  <title>Postbox — Welcome</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='postbox.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='inbox.css') }}">
 </head>
 <body class="signed-out-page">
   <main class="card signed-out-card">
     <img class="brand-mark" src="{{ url_for('static', filename='postbox.svg') }}" alt="">
-    <h1>{{ "Create your Postbox profile" if setup else "Sign in to Postbox" }}</h1>
-    {% if setup %}<p>This profile owns the inbox and calendar on this workspace.</p>{% endif %}
+    <h1>{{ "Welcome back" if profile else "Welcome to Postbox" }}</h1>
+    {% if profile %}<p>Open the local workspace as {{ profile.name }}.</p>
+    {% else %}<p>Enter the name the agent should use in reply drafts.</p>{% endif %}
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-    <form method="post" action="{{ url_for('register' if setup else 'signin') }}">
+    <form method="post" action="{{ url_for('enter_workspace') }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      {% if setup %}<label>Name<input name="name" autocomplete="name" maxlength="80" required></label>{% endif %}
-      <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
-      <label>Password<input name="password" type="password" minlength="{{ 12 if setup else 1 }}" maxlength="128" autocomplete="{{ 'new-password' if setup else 'current-password' }}" required></label>
-      {% if setup %}<p class="hint">Use at least 12 characters.</p>{% endif %}
-      <button class="primary" type="submit">{{ icon("profile" if setup else "signin") }} {{ "Create profile" if setup else "Sign in" }}</button>
+      {% if not profile %}<label>Name<input name="name" autocomplete="name" maxlength="80" required autofocus></label>{% endif %}
+      <button class="primary" type="submit">{{ icon("profile") }} Open workspace</button>
     </form>
   </main>
 </body>

@@ -41,11 +41,10 @@ class WebTests(unittest.TestCase):
             "MAIL_ROOT": self.root / "mail", "CALENDAR_PATH": str(calendar),
             "INGEST_TOKEN": "test-ingest-token", "INBOX_ADDRESS": "agent@postbox.test"}, workflow_factory=factory)
         self.client = self.app.test_client()
-        self.credentials = {"email": "owner@example.com", "password": "a-local-test-password"}
         self.client.get("/")
         with self.client.session_transaction() as session:
             setup_csrf = session["csrf"]
-        response = self.client.post("/register", data={**self.credentials, "name": "Workspace Owner", "csrf": setup_csrf})
+        response = self.client.post("/enter", data={ "name": "Workspace Owner", "csrf": setup_csrf})
         self.assertEqual(response.status_code, 302)
         self.csrf = self.client.get("/api/session").json["csrf_token"]
         self.headers = {"X-CSRF-Token": self.csrf}
@@ -195,7 +194,7 @@ class WebTests(unittest.TestCase):
                    "about_me": "I coordinate demos with Mira (mira@example.com)."}
         self.assertEqual(self.client.post("/api/profile", json=profile).status_code, 403)
         self.assertEqual(self.client.post("/api/profile", json=profile, headers=self.headers).status_code, 200)
-        self.assertEqual(self.client.get("/api/profile").json, {**profile, "email": self.credentials["email"]})
+        self.assertEqual(self.client.get("/api/profile").json, profile)
         key = self.receive().json["id"]
         self.worker.process_one()
         self.assertEqual(self.queue.message(key)["state"]["decision"]["priority"], "high")
@@ -203,10 +202,6 @@ class WebTests(unittest.TestCase):
         self.worker.process_one()
         reply = self.client.get("/api/overview").json["local_outbox"][0]
         self.assertTrue(reply["body"].endswith("\n\nKind regards,\nCaleb"))
-        with self.queue.connect() as db:
-            stored = db.execute("SELECT password_hash FROM owner_account").fetchone()[0]
-        self.assertTrue(stored.startswith("scrypt:"))
-        self.assertNotIn(self.credentials["password"], stored)
 
     def test_bulk_upload_queues_twenty_independent_jobs_in_order(self):
         files = [(io.BytesIO(f"From: bulk@example.com\r\nSubject: Message {i}\r\n\r\nHello".encode()),
@@ -246,14 +241,14 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/agent/control', json={'enabled':False}, headers=self.headers).status_code, 403)
         self.assertFalse(self.worker.paused)
         page = self.client.get('/')
-        self.assertIn(b"Sign in to Postbox", page.data)
+        self.assertIn(b"Welcome back", page.data)
         self.assertNotIn(b'id="messages"', page.data)
         with self.client.session_transaction() as session:
             new_csrf = session['csrf']
         self.assertNotEqual(new_csrf, self.csrf)
         delivery = self.client.post('/api/messages', data=b'From: sender@example.com\r\nSubject: test\r\n\r\nHello', content_type='message/rfc822', headers={'Authorization':'Bearer test-ingest-token'})
         self.assertEqual(delivery.status_code, 202)
-        self.assertEqual(self.client.post('/signin',data={**self.credentials, 'csrf':new_csrf}).status_code,302)
+        self.assertEqual(self.client.post('/enter',data={'csrf':new_csrf}).status_code,302)
         self.assertEqual(self.client.get('/api/messages').status_code,200)
 
     def test_kill_switch_interrupts_between_graph_nodes_and_resumes_checkpoint(self):

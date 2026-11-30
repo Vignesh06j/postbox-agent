@@ -19,7 +19,7 @@
     <button class="nav" id="replies-tab" aria-pressed="false">{{ icon("reply", "nav-icon") }}Replies & follow-ups</button>
     <button class="nav" id="settings-tab" aria-pressed="false">{{ icon("settings", "nav-icon") }}Settings</button>
     <button class="nav" id="profile-tab" aria-pressed="false">{{ icon("profile", "nav-icon") }}Profile</button>
-    <div class="sidebar-bottom"><span class="signal"></span> Local agent workspace<br><small>{{ address }}</small><button class="nav signout" id="sign-out">{{ icon("sign-out", "nav-icon") }}Sign out</button></div>
+    <div class="sidebar-bottom"><span class="signal"></span> Local agent workspace<br><small>{{ address }}</small><button class="nav signout" id="sign-out">{{ icon("sign-out", "nav-icon") }}Exit workspace</button></div>
   </aside>
   <main>
     <header>
@@ -43,7 +43,6 @@
         <p class="section-description">Choose how the agent signs new local reply drafts.</p>
         <form id="profile-form">
           <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
-          <label>Account email<input name="email" type="email" readonly></label>
           <label>Reply closing<select name="closing">{% for closing in closings %}<option value="{{ closing }}">{{ "No closing" if closing == "None" else closing }}</option>{% endfor %}</select></label>
           <label>About me<textarea name="about_me" rows="5" maxlength="2000" placeholder="My role, current projects, and people I work closely with…"></textarea></label>
           <p class="hint">Include email addresses for people whose messages you want prioritized. This context is shared with the active model provider when it classifies mail.</p>

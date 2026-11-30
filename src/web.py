@@ -96,7 +96,7 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
     @app.before_request
     def require_owner():
         g.owner_session = None
-        if request.endpoint in {"static", "health", "signin", "register"}:
+        if request.endpoint in {"static", "health", "enter_workspace"}:
             return
         if request.endpoint == "receive_message" and hmac.compare_digest(
                 request.headers.get("Authorization", "").encode(),
@@ -104,10 +104,10 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
             return
         g.owner_session = accounts.validate(request.cookies.get(COOKIE))
         if not g.owner_session and request.endpoint != "index":
-            abort(403, description="Sign in to access this workspace.")
+            abort(403, description="Open the workspace to continue.")
 
     def auth_page(error=None, status=200):
-        return render_template("auth.html", csrf=csrf_token(), setup=accounts.owner() is None,
+        return render_template("auth.html", csrf=csrf_token(), profile=accounts.owner(),
                                error=error), status
 
     @app.get("/")
@@ -130,21 +130,14 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
                             httponly=True, secure=request.is_secure, samesite="Strict", path="/")
         return response
 
-    @app.post("/register")
-    def register():
+    @app.post("/enter")
+    def enter_workspace():
         check_auth_form()
-        try:
-            accounts.register(request.form.get("name", ""), request.form.get("email", ""),
-                              request.form.get("password", ""))
-        except ValueError as exc:
-            return auth_page(str(exc), 400)
-        return signed_in()
-
-    @app.post("/signin")
-    def signin():
-        check_auth_form()
-        if not accounts.authenticate(request.form.get("email", ""), request.form.get("password", "")):
-            return auth_page("Email or password is incorrect.", 401)
+        if accounts.owner() is None:
+            try:
+                accounts.create_profile(request.form.get("name", ""))
+            except ValueError as exc:
+                return auth_page(str(exc), 400)
         return signed_in()
 
     @app.post("/api/signout")

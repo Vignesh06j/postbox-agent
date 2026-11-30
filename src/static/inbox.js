@@ -116,7 +116,7 @@ async function loadProfile() {
   save.disabled = true;
   try {
     const profile = await api('/api/profile');
-    for (const field of ['name', 'email', 'closing', 'about_me']) form.elements.namedItem(field).value = profile[field];
+    for (const field of ['name', 'closing', 'about_me']) form.elements.namedItem(field).value = profile[field];
     $('profile-feedback').textContent = '';
     save.disabled = false;
   } catch (error) {
