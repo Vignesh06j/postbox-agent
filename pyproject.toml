@@ -1,6 +1,8 @@
 [project]
 name = "postbox-agent"
 version = "0.1.0"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 description = "Local inbox and calendar agents powered by LangGraph and Ollama Qwen3.5"
 requires-python = ">=3.11"
 dependencies = [
