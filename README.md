@@ -1,6 +1,6 @@
 <div align="center">
   <p><img src="src/static/postbox.svg" alt="Postbox mailbox logo" width="96" /></p>
-  <h1>Postbox</h1>
+  <h1>Postbox Agent</h1>
   <p><strong>A local inbox and calendar workspace powered by LangGraph</strong></p>
   <p>
     <a href="https://github.com/calebjubal/postbox-agent/stargazers"><img src="https://img.shields.io/github/stars/calebjubal/postbox-agent" alt="GitHub stars" /></a>
