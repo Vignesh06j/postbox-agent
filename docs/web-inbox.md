@@ -96,12 +96,12 @@ offset arithmetic is needed. Naive timestamps are rejected.
 `POST /api/settings` validates updates. Settings live in the inbox SQLite database.
 Timezone data comes from Python zoneinfo and the existing tzdata dependency.
 
-On first visit, register the workspace owner. SQLite records the name, email,
-password hash, and reply closing. Sign-in issues an eight-hour JWT in an
-HttpOnly cookie. The sidebar footer **Sign out** revokes the session and leaves
-the worker and delivery receiver on. Use **Profile** to change the display name
-and closing. New jobs snapshot those preferences for reply drafting. The
-account email and password hash are excluded from the model's profile input.
+On first visit, enter a display name. SQLite records the name and reply
+preferences. Returning browsers can open the saved workspace with one click.
+The app uses an eight-hour JWT in an HttpOnly cookie for the browser session.
+Anyone with access to the local app can open the workspace. **Exit workspace**
+revokes that session and leaves the worker and delivery receiver on. Use
+**Profile** to change the display name and closing for new reply drafts.
 Existing reply drafts and pending reviews keep their saved content.
 
 **About me** lets the owner describe their role, projects, and key contacts.

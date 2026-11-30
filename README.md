@@ -115,7 +115,7 @@ The web workspace holds raw emails, queue entries, the owner account, profile pr
 | HTTPX and python-dotenv | Ollama availability probe and local environment loading | [HTTPX](https://www.python-httpx.org/), [python-dotenv](https://bbc2.github.io/python-dotenv/) |
 | Flask, Jinja, HTML, CSS, and JavaScript | Dashboard, HTTP API, templates, and browser interactions | [Flask](https://flask.palletsprojects.com/en/stable/), [Jinja](https://jinja.palletsprojects.com/en/stable/), [Web platform](https://developer.mozilla.org/en-US/docs/Web) |
 | aiosmtpd and Python `email` | Local SMTP intake and MIME parsing | [aiosmtpd](https://aiosmtpd.aio-libs.org/en/latest/), [MIME parsing](https://docs.python.org/3/library/email.parser.html) |
-| PyJWT and Werkzeug | Signed owner sessions and password hashing | [PyJWT](https://pyjwt.readthedocs.io/en/stable/), [Werkzeug security helpers](https://werkzeug.palletsprojects.com/en/stable/utils/#module-werkzeug.security) |
+| PyJWT | Signed local browser sessions | [PyJWT](https://pyjwt.readthedocs.io/en/stable/) |
 | SQLite and Python `sqlite3` | Durable mail queue, account and profile storage, and local action records | [SQLite](https://www.sqlite.org/docs.html), [Python sqlite3](https://docs.python.org/3/library/sqlite3.html) |
 | Python `zoneinfo` and `tzdata` | IANA timezone conversion, including daylight saving changes | [zoneinfo and its data sources](https://docs.python.org/3/library/zoneinfo.html) |
 | LangSmith | Optional workflow tracing | [LangSmith](https://docs.langchain.com/langsmith/home) |
