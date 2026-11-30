@@ -2,7 +2,9 @@
 
 ## Purpose
 
-Provide separate local inbox and calendar assistants using Qwen3.5 through Ollama.
+Provide separate inbox and calendar assistants using Qwen3.5 through Ollama,
+with Groq fallback when configured. See the [fork and clone quick start](README.md#quick-start)
+for setup and [web inbox guide](docs/web-inbox.md#langsmith-run-links) for tracing.
 The connected `src/workflow.py` graph has three top-level nodes: `main_agent`,
 `inbox_agent`, and `calendar_agent`. Main dispatches inbox intake; inbox requests
 the read tool, scans security, classifies, and returns `is_meeting`/`reply_required`.

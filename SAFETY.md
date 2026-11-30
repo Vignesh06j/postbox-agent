@@ -2,6 +2,11 @@
 
 ## Local web inbox
 
+For a fresh checkout, see the [quick start](README.md#quick-start). The name-only
+welcome screen opens a local browser session. Anyone who can reach the loopback
+app can open the workspace. Keep the listener local. Optional Groq and LangSmith
+can receive email and model inputs as described in the setup guide.
+
 Clean requests can automatically book available slots within 09:00–17:00 in
 the owner's timezone (Asia/Kolkata by default), queue local replies, and file
 follow-ups. The security tool runs behind LangChain tool middleware on the

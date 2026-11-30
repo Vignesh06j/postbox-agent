@@ -1,11 +1,14 @@
 # Local Flask inbox
 
-Run `uv sync --python 3.12 --locked`, then `uv run python -m src.web`.
-The module loads the repository `.env` and uses the existing Ollama and LangSmith
-settings. Set `OLLAMA_MODEL=qwen3.5:latest` for the requested model.
-Visit http://127.0.0.1:5000. Use `--port 5050`, `--smtp-port 1026`, or `--no-smtp`
-to customize startup. Calling the Flask factory alone does not start a worker or
-SMTP listener; use the module command to start all components once.
+Follow the [fork and clone quick start](../README.md#quick-start) to install the
+locked dependencies, copy `.env.example`, and choose Ollama or Groq. From the
+checkout root, run `uv run --locked python -m src.web --port 5050` and visit
+<http://127.0.0.1:5050>. Enter a display name, then import
+[`data/inbox/meeting.eml`](../data/inbox/meeting.eml) for a first run.
+
+Use `--smtp-port 1026` to change the SMTP port or `--no-smtp` to skip SMTP.
+The module command starts the dashboard and worker together. Calling the Flask
+factory by itself is useful for tests and leaves the worker stopped.
 
 ## Email arrival
 
@@ -131,6 +134,32 @@ The agent uses the same clock implementation exposed by the read-only
 The `validate_calendar_clock` node runs before the availability check on new
 meeting requests. It records the effective time and its source in the audit
 and rejects exact slots that have already started relative to that clock.
+
+## LangSmith run links
+
+With `LANGSMITH_TRACING=true` and a `LANGSMITH_API_KEY` configured, open an inbox
+message and use **Open in LangSmith** under **Run traces**. The initial run,
+retries, and approval resumes each receive their own link. LangSmith may need
+a moment to ingest the trace. Earlier runs without saved IDs still show local
+activity. Links require access to the LangSmith project.
+
+Set `LANGSMITH_PROJECT=postbox-agent` or a project you can access. If your key
+needs a workspace selector or your account uses a non-default API region,
+configure `LANGSMITH_WORKSPACE_ID` or `LANGSMITH_ENDPOINT` as described in the
+[LangSmith tracing setup](https://docs.langchain.com/langsmith/trace-with-langchain).
+Set these on the server. The browser receives the saved run ID and a private link,
+while the key stays in the server environment.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Flask cannot bind to its port | Pass a different `--port` for HTTP or use `--no-smtp` if another service owns port 1025. Open the HTTP port you selected. |
+| Emails stay queued | Check whether the agent is paused. Start with `python -m src.web` through uv so the worker is running. |
+| An email fails before classification | Run `ollama list` and check the installed model name, or configure your own Groq key. After correcting the provider, retry the email. |
+| No Run traces section | Check `LANGSMITH_TRACING=true`, restart the app, and process a new email. Previously processed emails may have no saved run ID. |
+| LangSmith link is unavailable | Allow a short upload delay, then check your key, workspace, region, and project access. |
+| The sample was already handled | A repeated import enters the queue and is recognized by the workflow. Use a new subject and a free slot to demonstrate a new booking. |
 
 ## Validation
 

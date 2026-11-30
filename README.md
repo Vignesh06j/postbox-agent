@@ -14,14 +14,16 @@
 
 ## Quick start
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run from the cloned checkout. These commands use PowerShell and Python 3.12.
+Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). On GitHub, select **Fork**, then use the HTTPS URL from **Code** on your fork. In the commands below, replace `YOUR_GITHUB_USER` with your username. To run the upstream repo without forking, use `calebjubal` instead. These commands use PowerShell and Python 3.12.
 
 ~~~powershell
-git clone https://github.com/calebjubal/postbox-agent.git
+git clone https://github.com/YOUR_GITHUB_USER/postbox-agent.git
 cd postbox-agent
 uv sync --python 3.12 --locked
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ~~~
+
+On macOS or Linux, use `[ -f .env ] || cp .env.example .env` in place of the PowerShell copy command.
 
 Choose a model provider:
 
@@ -29,12 +31,24 @@ Choose a model provider:
 - **Groq fallback.** Set `GROQ_API_KEY` in your shell or ignored `.env` using a key from the [Groq console](https://console.groq.com/keys). If the configured Ollama model is unavailable, Postbox uses [GPT-OSS 20B](https://console.groq.com/docs/model/openai/gpt-oss-20b) for tool calling and structured output. Set `POSTBOX_ALLOW_GROQ_FALLBACK=false` for local-only inference.
 
 ~~~powershell
-uv run python -m src.web --port 5050
+uv run --locked python -m src.web --port 5050
 ~~~
 
-Open <http://127.0.0.1:5050> and create the workspace owner profile. Use **Receive an email** to type a request or import up to 20 `.eml` files. To exercise both agents, ask for a future 30-minute slot between **09:00 and 17:00 IST** and include the date and timezone. Check the result in **Inbox**, **Calendar**, and **Replies & follow-ups**.
+Open <http://127.0.0.1:5050>, enter your display name, and choose **Open workspace**. Under **Receive an email**, import the included [meeting request](data/inbox/meeting.eml). It requests November 30, 2026 at 14:00 IST, which is after the app's fixed November 20, 2026 demo clock. Check **Inbox** for the result, then **Calendar** and **Replies & follow-ups**. Keep the Flask terminal open while you use the app. Press Ctrl+C there to stop it.
 
 > Groq inference sends email content and relevant profile context to Groq. Keep keys in your shell or ignored `.env`. If neither provider is available, the email stays saved. Fix the configuration and retry it from the inbox.
+
+### Optional LangSmith links
+
+The app runs without a LangSmith account. To see traces for new executions, use your own LangSmith key and set the following in the ignored `.env`:
+
+~~~dotenv
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=replace_with_your_key
+LANGSMITH_PROJECT=postbox-agent
+~~~
+
+Restart Flask and process an email. In its detail view, select **Run traces → Open in LangSmith**. Initial runs, retries, and approval resumes have separate links. If the trace is still uploading, try again shortly. LangSmith access is governed by your workspace permissions, and traces can include email content and model inputs. See the [LangSmith setup guide](https://docs.langchain.com/langsmith/trace-with-langchain) and [Postbox troubleshooting](docs/web-inbox.md#troubleshooting).
 
 ## How the local workflow works
 
@@ -98,6 +112,8 @@ Copy [`.env.example`](.env.example) on first setup. Shell environment variables 
 | `POSTBOX_AUTO_ACTIONS` | `true`. Set to `false` to review clean local actions |
 | `POSTBOX_INGEST_TOKEN` | Optional HTTP delivery token. Generated locally when unset |
 | `LANGSMITH_TRACING` | `false`. When enabled, run data is sent to LangSmith |
+| `LANGSMITH_API_KEY` | Required only to send traces or resolve LangSmith links |
+| `LANGSMITH_PROJECT` | `postbox-agent` |
 
 The web workspace holds raw emails, queue entries, the owner account, profile preferences, checkpoints, and local actions. The workflow CLI stores its data in `runtime/default/` unless you pass `--workspace`. Keep real mail, private calendars, and unredacted traces out of Git.
 

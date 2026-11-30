@@ -1,8 +1,10 @@
 # Postbox workflow and LangGraph design
 
-The connected local workflow is in `src/workflow.py`. It uses local Ollama
-Qwen3.5, typed extraction, deterministic calendar tools, durable review, and
-transactional sandbox actions. No email provider is contacted.
+The connected local workflow is in `src/workflow.py`. It prefers local Ollama
+Qwen3.5 and can use configured Groq fallback. Typed extraction, deterministic
+calendar checks, durable review, and transactional writes govern local actions.
+Replies stay in the local outbox. For installation and a sample run, start with
+the [fork and clone quick start](../README.md#quick-start).
 
 ## Process
 
@@ -18,7 +20,8 @@ flowchart TD
 
 The [Graph API email-agent design guide](https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api)
 separates model reasoning, data access, actions, and user input. That is the design
-here: the model cannot choose to skip calendar checks or execute a reply before review.
+here: the model cannot skip calendar checks or execute local actions before the
+workflow's policy validation. Clean requests can be approved automatically.
 
 ## Agent ownership and handoffs
 
