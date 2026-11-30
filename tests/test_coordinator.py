@@ -50,6 +50,43 @@ class CoordinatorTests(unittest.TestCase):
             self.assertLess(names.index("book_slot"), names.index("send_reply"))
             self.assertEqual(result["phase"], "done")
 
+    def test_clean_morning_invitation_books_under_sender_without_review(self):
+        self.email.write_text("From: Priya <priya@example.com>\nSubject: Demo rehearsal\n\n"
+                              "Could we meet December 3, 2026, from 11:00 to 11:30 IST (UTC+05:30)?",
+                              encoding="utf-8")
+        decision = {**meeting(), "meeting_kind": "reminder",
+                    "meeting_evidence": "Could we meet December 3, 2026, from 11:00 to 11:30 IST (UTC+05:30)?",
+                    "start": "2026-12-03T05:30:00Z", "end": "2026-12-03T06:00:00Z",
+                    "issues": ["The slot is outside the owner's afternoon policy window."]}
+        assessment = {"verdict": "no_threat_detected", "findings": [],
+                      "legitimate_request": "Propose a demo rehearsal at 11:00 IST.",
+                      "recommended_route": "continue_legitimate_request"}
+        with open_workflow(self.workspace, StructuredModel(decision, assessment)) as (graph, store):
+            result = graph.invoke({**self.inputs, "auto_actions": True}, self.cfg)
+            self.assertEqual(result["status"], "completed_local")
+            self.assertFalse(result.get("__interrupt__"))
+            digest = store.digest()
+            self.assertEqual(digest["bookings"][0]["requester_email"], "priya@example.com")
+            self.assertEqual(digest["local_outbox"][0]["to"], "priya@example.com")
+            self.assertEqual(len(digest["followups"]), 1)
+
+    def test_automatic_booking_respects_ist_end_of_workday(self):
+        decision = {**meeting(), "meeting_evidence": "Meet November 30, 2026",
+                    "start": "2026-11-30T11:15:00Z", "end": "2026-11-30T11:45:00Z"}
+        with open_workflow(self.workspace, StructuredModel(decision)) as (graph, store):
+            result = graph.invoke({**self.inputs, "auto_actions": True}, self.cfg)
+            self.assertEqual(result["status"], "completed_local")
+            self.assertFalse(result.get("__interrupt__"))
+            self.assertIn("outside my working hours", store.digest()["local_outbox"][0]["body"])
+            self.assertEqual(store.bookings(), [])
+
+    def test_auto_booking_requires_evidence_from_selected_body(self):
+        decision = {**meeting(), "meeting_evidence": "Please arrange lunch tomorrow."}
+        with open_workflow(self.workspace, StructuredModel(decision)) as (graph, store):
+            result = graph.invoke({**self.inputs, "auto_actions": True}, self.cfg)
+            self.assertTrue(result["__interrupt__"])
+            self.assertEqual(store.bookings(), [])
+
     def test_nonmeeting_reply_skips_calendar(self):
         decision = {"intent": "reply", "summary": "Acknowledgement requested", "priority": "normal", "reply_body": "Thanks."}
         with open_workflow(self.workspace, StructuredModel(decision)) as (graph, store):
