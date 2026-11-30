@@ -22,6 +22,7 @@ from werkzeug.exceptions import HTTPException
 from src.accounts import Accounts, CLOSINGS, COOKIE, SESSION_SECONDS
 from src.mail_queue import MailQueue
 from src.mail_worker import MailWorker
+from src.scheduling import WORKDAY_START, WORKDAY_END
 from src.workflow import open_workflow
 from src.workflow_store import ActionStore
 from src.calendar_ui import preferences, project_event, zones
@@ -115,7 +116,8 @@ def create_app(settings=None, *, workflow_factory=open_workflow):
         if not g.owner_session:
             return auth_page()
         return render_template("inbox.html", csrf=csrf_token(), address=app.config["INBOX_ADDRESS"],
-                               closings=CLOSINGS)
+                               closings=CLOSINGS, workday_start=WORKDAY_START.isoformat(timespec="minutes"),
+                               workday_end=WORKDAY_END.isoformat(timespec="minutes"))
 
     def check_auth_form():
         supplied = request.form.get("csrf", "").encode()

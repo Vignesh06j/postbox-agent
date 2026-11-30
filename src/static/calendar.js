@@ -2,11 +2,11 @@
 (() => {
   const byId = id => document.getElementById(id);
   const node = (tag, text, cls) => { const e=document.createElement(tag); if(text!==undefined)e.textContent=text; if(cls)e.className=cls; return e; };
-  let data=null, month=null, selected=null, signature='', timezoneOptions=[];
+  let data=null, month=null, selected=null, signature='';
   const dayKey = d => `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
   function todayKey(zone) { const p=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()); return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-'); }
   const offset = minutes => 'UTC'+(minutes<0?'−':'+')+String(Math.floor(Math.abs(minutes)/60)).padStart(2,'0')+':'+String(Math.abs(minutes)%60).padStart(2,'0');
-  function clock(instant) { return new Intl.DateTimeFormat(undefined,{timeZone:data.settings.timezone,hour:'2-digit',minute:'2-digit',hour12:data.settings.time_format==='12'}).format(new Date(instant)); }
+  function clock(instant) { return new Intl.DateTimeFormat(undefined,{timeZone:data.settings.timezone,hour:'2-digit',minute:'2-digit',hourCycle:data.settings.time_format==='12'?'h12':'h23'}).format(new Date(instant)); }
   function eventsFor(key) { return data.events.filter(e=>e.start_local.slice(0,10)<=key && e.end_local.slice(0,10)>=key && !(e.end_local.slice(0,10)===key && e.end_local.slice(11,19)==='00:00:00')); }
   function render() {
     const settings=data.settings, today=todayKey(settings.timezone);
@@ -101,16 +101,83 @@
   byId('calendar-prev').onclick=()=>{if(month)navigateMonth(month.getUTCFullYear(),month.getUTCMonth()-1);};
   byId('calendar-next').onclick=()=>{if(month)navigateMonth(month.getUTCFullYear(),month.getUTCMonth()+1);};
   byId('calendar-today').onclick=()=>{if(data){month=null;render();}};
-  window.loadCalendarSettings=async()=>{
-    try{
-      const d=await api('/api/settings');timezoneOptions=d.timezones;
-      byId('settings-timezone').replaceChildren(...timezoneOptions.map(z=>{const option=node('option',z);option.value=z;return option;}));
-      byId('timezone-results').textContent=timezoneOptions.length+' IANA timezones available.';
-      const form=byId('settings-form');
-      for(const [key,value] of Object.entries(d.settings))form.elements.namedItem(key).value=value;
-      byId('settings-feedback').textContent='';
-    }catch(e){byId('settings-feedback').textContent='Unable to load settings: '+e.message;}
+  const settingsForm = byId('settings-form');
+  const timeFormat = settingsForm.elements.namedItem('time_format');
+  const timeFields = ['afternoon_start', 'afternoon_end'];
+  let displayedFormat = '24';
+
+  function formatHours(value, format) {
+    if (format === '24') return value;
+    const [hour, minutes] = value.split(':');
+    return (Number(hour) % 12 || 12) + ':' + minutes + (Number(hour) < 12 ? ' AM' : ' PM');
+  }
+
+  function parseHours(value, format) {
+    const match = value.trim().match(format === '12'
+      ? /^(0?[1-9]|1[012]):([0-5][0-9])\s*(AM|PM)$/i
+      : /^([01]?[0-9]|2[0-3]):([0-5][0-9])$/);
+    if (!match) throw new Error(format === '12' ? 'Enter a time like 1:00 PM.' : 'Enter a time like 13:00.');
+    let hour = Number(match[1]);
+    if (format === '12') hour = hour % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+    return String(hour).padStart(2, '0') + ':' + match[2];
+  }
+
+  function displaySettingsTimes(values, format) {
+    displayedFormat = format;
+    for (const name of timeFields) settingsForm.elements.namedItem(name).value = formatHours(values[name], format);
+    const range = byId('booking-range');
+    range.textContent = formatHours(range.dataset.start, format) + ' – ' + formatHours(range.dataset.end, format);
+    byId('time-format-hint').textContent = format === '12' ? 'Use hours, minutes, and AM or PM. Example: 1:00 PM.' : 'Use 24-hour time. Example: 13:00.';
+  }
+
+  function readSettingsTimes() {
+    return Object.fromEntries(timeFields.map(name => [
+      name, parseHours(settingsForm.elements.namedItem(name).value, displayedFormat),
+    ]));
+  }
+
+  timeFormat.onchange = () => {
+    try {
+      displaySettingsTimes(readSettingsTimes(), timeFormat.value);
+      byId('settings-feedback').textContent = '';
+    } catch (error) {
+      timeFormat.value = displayedFormat;
+      byId('settings-feedback').textContent = error.message;
+    }
+  };
+
+  window.loadCalendarSettings = async () => {
+    try {
+      const {settings, timezones} = await api('/api/settings');
+      const options = timezones.includes(settings.timezone) ? timezones : [settings.timezone, ...timezones];
+      byId('settings-timezone').replaceChildren(...options.map(zone => {
+        const option = node('option', zone);
+        option.value = zone;
+        return option;
+      }));
+      byId('timezone-results').textContent = timezones.length + ' IANA timezones available.';
+      for (const key of ['timezone', 'week_start', 'time_format']) settingsForm.elements.namedItem(key).value = settings[key];
+      displaySettingsTimes(settings, settings.time_format);
+      byId('settings-feedback').textContent = '';
+    } catch (error) {
+      byId('settings-feedback').textContent = 'Unable to load settings: ' + error.message;
+    }
   };
   byId('calendar-mode').onchange=()=>{if(data)render();};
-  byId('settings-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});byId('settings-feedback').textContent='Settings saved.';signature='';await window.refreshCalendar();}catch(err){byId('settings-feedback').textContent=err.message;}finally{button.disabled=false;}};
+  settingsForm.onsubmit = async event => {
+    event.preventDefault();
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      const payload = {...Object.fromEntries(new FormData(settingsForm)), ...readSettingsTimes()};
+      await api('/api/settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+      byId('settings-feedback').textContent = 'Settings saved.';
+      signature = '';
+      await window.refreshCalendar();
+    } catch (error) {
+      byId('settings-feedback').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
 })();

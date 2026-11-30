@@ -56,8 +56,13 @@
       <p class="hint">Offsets are calculated for each event date, including daylight saving changes. For example: Asia/Kolkata, Europe/London, America/New_York, or UTC.</p>
       <label>Week starts on<select name="week_start"><option value="monday">Monday</option><option value="sunday">Sunday</option></select></label>
       <label>Time display<select name="time_format"><option value="24">24 hour</option><option value="12">12 hour</option></select></label>
-      <div class="settings-hours"><label>Afternoon starts<input name="afternoon_start" type="time" required></label><label>Afternoon ends<input name="afternoon_end" type="time" required></label></div>
-      <p class="hint">Afternoon hours guide new email requests that ask for an afternoon slot. Existing bookings and paused proposals keep their saved times; these settings do not impose general working-hour limits.</p>
+      <p class="hint">Automatic booking hours: <strong id="booking-range" data-start="{{ workday_start }}" data-end="{{ workday_end }}"></strong></p>
+      <div class="settings-hours">
+        <label>Afternoon starts<input name="afternoon_start" type="text" maxlength="8" autocomplete="off" aria-describedby="time-format-hint" required></label>
+        <label>Afternoon ends<input name="afternoon_end" type="text" maxlength="8" autocomplete="off" aria-describedby="time-format-hint" required></label>
+      </div>
+      <p id="time-format-hint" class="hint"></p>
+      <p class="hint">Afternoon hours guide requests that ask for an afternoon slot. The time display preference only changes how hours are shown.</p>
       <button class="primary" type="submit">{{ icon("save") }} Save settings</button><p id="settings-feedback" role="status" class="error"></p>
     </form>
 </div></section>
