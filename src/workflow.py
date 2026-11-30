@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated, Literal, TypedDict
 from uuid import uuid4
@@ -18,6 +18,7 @@ from langgraph.types import Command, RetryPolicy, interrupt
 from pydantic import BaseModel, Field
 
 from src.agent import create_model
+from src.clock_mcp import get_today
 from src.calendar_agent import LocalCalendar, interval, parse_time
 from src.security_tools import inspect_with_guardrail
 from src.inbox_agent import LocalInbox
@@ -70,6 +71,8 @@ class WorkflowState(TypedDict, total=False):
     email_path: str
     calendar_path: str
     reference_time: str
+    fixed_clock: bool
+    clock_valid: bool
     trusted_domains: list[str]
     scheduling_policy: dict
     email: dict
@@ -321,7 +324,7 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
                 "audit": [{"node": "recognize_meeting", "kind": matched["kind"]}]}
 
     def route_meeting(state):
-        return {"repeat": "prepare_reply", "new": "calendar_agent",
+        return {"repeat": "prepare_reply", "new": "validate_calendar_clock",
                 "needs_human": "needs_human", "redelivery": "record_redelivery"}[state["meeting_match"]["kind"]]
 
     def record_redelivery(state):
@@ -351,6 +354,27 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
             return {"proposal": {}, "scheduling_reply": reply, "status": "slot_alternatives_requested",
                     "audit": [{"node": "calendar_agent", "event": None, "issues": [reason]}]}
         raise ValueError(reason)
+
+    def validate_calendar_clock(state):
+        clock = get_today(state.get("owner_timezone", "Asia/Kolkata"))
+        reference = clock["reference_time"] if state.get("fixed_clock") else state["reference_time"]
+        decision = state["decision"]
+        issues = list(decision["issues"])
+        valid = True
+        try:
+            now = parse_time(reference)
+            if decision.get("start") and decision.get("end") and not decision["windows"]:
+                start, _ = interval(decision["start"], decision["end"])
+                if start <= now:
+                    raise ValueError("Meeting start is not in the future relative to the scheduling clock.")
+        except (TypeError, ValueError) as exc:
+            valid = False
+            issues.append(str(exc))
+        return {"reference_time": reference, "clock_valid": valid,
+                "decision": {**decision, "issues": issues},
+                "audit": [{"node": "validate_calendar_clock", "reference_time": reference,
+                           "source": "get_today" if state.get("fixed_clock") else "saved_reference",
+                           "valid": valid}]}
 
     def calendar_agent(state):
         decision = state["decision"]
@@ -618,7 +642,8 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
         inbox.add_edge("return_reply", END)
 
         calendar = StateGraph(WorkflowState)
-        for name, fn in [("recognize_meeting", recognize_meeting), ("check_schedule", calendar_agent),
+        for name, fn in [("recognize_meeting", recognize_meeting), ("validate_calendar_clock", validate_calendar_clock),
+                         ("check_schedule", calendar_agent),
                          ("prepare_booking", prepare_booking), ("review_booking", review_booking),
                          ("book_slot", book_slot), ("already_scheduled", mark_repeat),
                          ("record_redelivery", record_redelivery), ("needs_human", needs_human),
@@ -626,9 +651,12 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
             calendar.add_node(name, fn)
         calendar.add_edge(START, "recognize_meeting")
         calendar.add_conditional_edges("recognize_meeting", lambda s: {
-            "new": "check_schedule", "repeat": "already_scheduled",
+            "new": "validate_calendar_clock", "repeat": "already_scheduled",
             "needs_human": "needs_human", "redelivery": "record_redelivery"}[s["meeting_match"]["kind"]],
-            ["check_schedule", "already_scheduled", "needs_human", "record_redelivery"])
+            ["validate_calendar_clock", "already_scheduled", "needs_human", "record_redelivery"])
+        calendar.add_conditional_edges("validate_calendar_clock",
+                                       lambda s: "check_schedule" if s["clock_valid"] else "needs_human",
+                                       ["check_schedule", "needs_human"])
         calendar.add_conditional_edges("check_schedule",
             lambda s: "return_to_main" if s.get("scheduling_reply") else (
                 "needs_human" if s["decision"]["issues"] else "prepare_booking"),
@@ -655,6 +683,7 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
     builder = StateGraph(WorkflowState)
     for name, fn in [("read_email", read_email), ("inspect_content", inspect_content),
                      ("recognize_meeting", recognize_meeting), ("record_redelivery", record_redelivery),
+                     ("validate_calendar_clock", validate_calendar_clock),
                      ("calendar_agent", calendar_agent), ("prepare_reply", prepare_reply),
                      ("review", review), ("execute_local", execute_local),
                      ("needs_human", needs_human), ("file_newsletter", file_newsletter),
@@ -670,7 +699,10 @@ def build_workflow(checkpointer, store: ActionStore, model=None, *, legacy=False
     builder.add_conditional_edges("inbox_agent", route_inbox,
                                   ["needs_human", "recognize_meeting", "prepare_reply", "file_newsletter", "file_security_report"])
     builder.add_conditional_edges("recognize_meeting", route_meeting,
-                                  ["prepare_reply", "calendar_agent", "needs_human", "record_redelivery"])
+                                  ["prepare_reply", "validate_calendar_clock", "needs_human", "record_redelivery"])
+    builder.add_conditional_edges("validate_calendar_clock",
+                                  lambda s: "calendar_agent" if s["clock_valid"] else "needs_human",
+                                  ["calendar_agent", "needs_human"])
     builder.add_conditional_edges("calendar_agent", route_calendar, ["needs_human", "prepare_reply"])
     builder.add_edge("prepare_reply", "review")
     builder.add_conditional_edges("review", lambda s: "execute_local" if s["status"] == "approved" else "report",
@@ -695,10 +727,12 @@ def config(thread_id):
 
 
 def start_input(email, calendar, thread_id, reference_time=None, trusted_domains=None, scheduling_policy=None, *, auto_actions=False, owner_timezone="Asia/Kolkata", reply_profile=None):
-    reference_time = reference_time or datetime.now(ZoneInfo(owner_timezone)).isoformat()
+    fixed_clock = reference_time is None
+    if fixed_clock:
+        reference_time = get_today(owner_timezone)["reference_time"]
     parse_time(reference_time)
     return {"workflow_version": 3, "auto_actions": auto_actions, "owner_timezone": owner_timezone, "reply_profile": reply_profile or {}, "phase": "start", "thread_id": thread_id, "email_path": str(Path(email).resolve()),
-            "calendar_path": str(Path(calendar).resolve()), "reference_time": reference_time,
+            "calendar_path": str(Path(calendar).resolve()), "reference_time": reference_time, "fixed_clock": fixed_clock,
             "trusted_domains": [d.lower() for d in (trusted_domains or [])],
             "scheduling_policy": {**DEFAULT_POLICY, **(scheduling_policy or {})}, "audit": []}
 

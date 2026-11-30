@@ -16,4 +16,5 @@ dependencies = [
     "aiosmtpd>=1.4.6,<2",
     "langchain-groq>=1,<2",
     "pyjwt>=2.10,<3",
+    "mcp>=1,<2",
 ]

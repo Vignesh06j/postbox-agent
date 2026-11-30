@@ -47,6 +47,7 @@ class CoordinatorTests(unittest.TestCase):
             self.assertEqual(names.count("read_email"), 1)
             self.assertEqual(names.count("book_slot"), 1)
             self.assertEqual(names.count("send_reply"), 1)
+            self.assertLess(names.index("validate_calendar_clock"), names.index("calendar_agent"))
             self.assertLess(names.index("book_slot"), names.index("send_reply"))
             self.assertEqual(result["phase"], "done")
 
@@ -85,6 +86,19 @@ class CoordinatorTests(unittest.TestCase):
         with open_workflow(self.workspace, StructuredModel(decision)) as (graph, store):
             result = graph.invoke({**self.inputs, "auto_actions": True}, self.cfg)
             self.assertTrue(result["__interrupt__"])
+            self.assertEqual(store.bookings(), [])
+
+    def test_fixed_clock_rejects_a_past_slot_before_calendar_check(self):
+        inputs = start_input(self.email, self.calendar, "coordinator")
+        decision = {**meeting(), "start": "2026-11-19T14:00:00+05:30", "end": "2026-11-19T14:30:00+05:30"}
+        with open_workflow(self.workspace, StructuredModel(decision)) as (graph, store):
+            result = graph.invoke(inputs, self.cfg)
+            clock = next(entry for entry in result["audit"] if entry["node"] == "validate_calendar_clock")
+            self.assertEqual(clock["reference_time"], "2026-11-20T12:00:00+05:30")
+            self.assertEqual(clock["source"], "get_today")
+            self.assertFalse(clock["valid"])
+            self.assertEqual(result["status"], "needs_human")
+            self.assertFalse(any(entry["node"] == "calendar_agent" for entry in result["audit"]))
             self.assertEqual(store.bookings(), [])
 
     def test_nonmeeting_reply_skips_calendar(self):
